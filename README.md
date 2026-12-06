@@ -4,8 +4,18 @@ Final project for the AI Engineer course. An internal assistant over NovaOps' do
 and operational database that answers with citations, respects who is asking, and takes
 actions only against recorded human approval.
 
-**Status:** Milestones 1 (foundation), 2 (agent loop) and 3 (Maya) complete. Milestones 4,
-5 and 10 are the required path still to come.
+**Status:** all four workflows are built, plus observability and evals (Milestones 1–7).
+
+| # | Workflow | What it does | Shape | Where |
+| --- | --- | --- | --- | --- |
+| 1 | **Maya**: HR and onboarding (required) | answers policy and onboarding questions from evidence, with citations, as the person asking is allowed to see; builds a cited onboarding checklist; writes nothing | conversational agent | [agent/](agent/), [How a turn runs](#how-a-turn-runs) |
+| 2 | **Webex**: IT operations (required) | finds the real cause from records and documents, reuses the existing ticket and request, files only after a recorded human approval, never claims access was granted | conversational agent, pauses for approval | [agent/](agent/), [server/](server/) |
+| 3 | **Vendor**: CRM extraction (optional) | turns an intake form, an email thread, call notes, or attached PDF / Word / email files into one validated vendor record. Code computes what is missing; a person fills the gaps and approves it into the database, or deletes it | standalone, one model call per source, no agent | [vendor/](vendor/), [Workflow 3: Vendor](#workflow-3-vendor-optional) |
+| 4 | **Renewal**: contract renewal (optional) | a scheduled scan recommends per contract. The Webex run waits for the approval and two clearances, reads the vendor's reply as an untrusted proposal, records a confirmation without applying it, applies it once on 2026-07-21 and notifies blocked users | scheduled, paused for people, durable across restarts | [renewal/](renewal/), [Workflow 4: Renewal](#workflow-4-renewal-optional) |
+
+Observability and evals: Langfuse traces, deterministic scores and LLM judges
+([Evidence so far](#evidence-so-far)). Browser UI with three tabs (Maya & Webex, Vendor,
+Renewal): `python -m ui.app` ([ui/](ui/)).
 
 ## How a turn runs
 

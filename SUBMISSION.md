@@ -33,7 +33,7 @@ and it is how every trace gets found.
 
 | Optional stage | Done | Evidence |
 | ------------------------------- | -------- | -------- |
-| Lesson 12 — loop engineering     | yes | `agent/hardening.py` (retries, structured-output repair, tool-round cap); `evals/golden.py --runs N`; before/after measurements in README (Milestone 5) |
+| Lesson 12 — loop engineering     | yes | `evals/loop.py`: retrieval baseline (recall 0.60), 4 bounded rounds / 14 candidates (re-ranking, opening passages, hybrid BM25 + vector) against a gate in code (recall up, no case or section lost, same 5-passage budget, no permission leak, no contract fact lost), promotion only by a person (`--promote --by`). None passed, nothing promoted (README, "Milestone 8"). Kept by measurement: `rearm_docs`, S2 83% → 86%, turn 9 0/3 → 3/3 (`evals/golden.py --runs 3`). Also `agent/hardening.py` |
 | Lesson 14 — packaging and deploy | no | |
 
 ## 4. Durable-behavior evidence

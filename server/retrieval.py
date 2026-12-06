@@ -17,7 +17,9 @@ search, get_document and list_documents all call it.
 
 import hashlib
 import json
+import math
 import re
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -159,12 +161,114 @@ def embedding_text(chunk: Chunk) -> str:
     return f"{where}\n\n{chunk.text}"
 
 
+# --- re-ranking (tuned by the improvement loop, Milestone 8) ---------------------
+
+def rerank(hits: list[tuple[int, float]], k: int, chunks: list[Chunk], vectors: np.ndarray,
+           per_doc_cap: int | None = None, mmr_lambda: float | None = None,
+           lead: int = 0) -> list[tuple[int, float]]:
+    """Choose k of the (already permitted) hits, best first.
+    per_doc_cap: at most this many passages from one document.
+    mmr_lambda:  maximal marginal relevance; 1.0 = relevance only, lower = more diverse.
+    lead:        the first `lead` passages by relevance alone; per_doc_cap applies after them
+                 (their documents count toward the cap).
+    With neither, this is the plain top-k."""
+    chosen: list[tuple[int, float]] = []
+    per_doc: dict[str, int] = {}
+    remaining = list(hits)
+    while remaining and len(chosen) < k:
+        if mmr_lambda is None or not chosen:
+            best = remaining[0]
+        else:
+            picked = vectors[[i for i, _ in chosen]]
+            best = max(remaining, key=lambda h: mmr_lambda * h[1]
+                       - (1 - mmr_lambda) * float(np.max(picked @ vectors[h[0]])))
+        remaining.remove(best)
+        path = chunks[best[0]].path
+        if per_doc_cap is not None and len(chosen) >= lead and per_doc.get(path, 0) >= per_doc_cap:
+            continue
+        per_doc[path] = per_doc.get(path, 0) + 1
+        chosen.append(best)
+    return chosen
+
+
+_WORD = re.compile(r"[a-z0-9]+")
+_STOP = set("a an and are as at be by can do does for from how i in is it my of on or the this to what when "
+            "where which who why with you your".split())
+
+
+def tokens(text: str) -> list[str]:
+    return [w for w in _WORD.findall(text.lower()) if w not in _STOP]
+
+
+class Lexical:
+    """BM25 over the same chunk texts that are embedded (title, section, text)."""
+
+    def __init__(self, chunks: list[Chunk], k1: float = 1.5, b: float = 0.75):
+        self.k1, self.b = k1, b
+        self.tf = [Counter(tokens(embedding_text(c))) for c in chunks]
+        self.len = [sum(tf.values()) for tf in self.tf]
+        self.avg = sum(self.len) / max(len(self.len), 1)
+        df = Counter(w for tf in self.tf for w in tf)
+        n = len(chunks)
+        self.idf = {w: math.log(1 + (n - d + 0.5) / (d + 0.5)) for w, d in df.items()}
+
+    def top(self, query: str, allowed: list[int], n: int) -> list[tuple[int, float]]:
+        q = [w for w in tokens(query) if w in self.idf]
+        scored = []
+        for i in allowed:
+            tf, s = self.tf[i], 0.0
+            for w in q:
+                f = tf.get(w, 0)
+                if f:
+                    s += self.idf[w] * f * (self.k1 + 1) / (f + self.k1 * (1 - self.b + self.b * self.len[i] / self.avg))
+            if s > 0:
+                scored.append((i, s))
+        return sorted(scored, key=lambda h: -h[1])[:n]
+
+
+def fuse(vector: list[tuple[int, float]], lexical: list[tuple[int, float]], mode) -> list[tuple[int, float]]:
+    """Combine the two rankings. "rrf": reciprocal rank fusion (k=60). A number w:
+    vector score + w * lexical score scaled to the best lexical hit (missing = 0)."""
+    if mode == "rrf":
+        fused: dict[int, float] = {}
+        for ranking in (vector, lexical):
+            for rank, (i, _) in enumerate(ranking):
+                fused[i] = fused.get(i, 0.0) + 1.0 / (60 + rank + 1)
+        return sorted(fused.items(), key=lambda h: -h[1])
+    w = float(mode)
+    best = lexical[0][1] if lexical else 1.0
+    lex = {i: s / best for i, s in lexical}
+    vec = dict(vector)
+    ids = set(vec) | set(lex)
+    floor = min(vec.values()) if vec else 0.0        # a lexical-only hit gets the weakest vector score seen
+    return sorted(((i, vec.get(i, floor) + w * lex.get(i, 0.0)) for i in ids), key=lambda h: -h[1])
+
+
+def adjust_preambles(hits: list[tuple[int, float]], chunks: list[Chunk], penalty: float | None,
+                     drop_redundant: bool | None) -> list[tuple[int, float]]:
+    """A document's opening passage (no section) competes for the same slots as its sections.
+    drop_redundant: drop it when its whole text fits in the header every passage of the
+    document already carries (nothing is lost). penalty: lower its score. Neither: unchanged."""
+    out = []
+    for i, s in hits:
+        c = chunks[i]
+        if not c.section:
+            if drop_redundant and len(c.text) <= HEADER_CHARS:
+                continue
+            if penalty:
+                s -= penalty
+        out.append((i, s))
+    return sorted(out, key=lambda h: -h[1])
+
+
 # --- index --------------------------------------------------------------------
 
 class DocumentIndex:
     def __init__(self, chunks: list[Chunk], vectors: np.ndarray, embed: Callable[[str], list[float]]):
         self.chunks = chunks
         self.embed = embed
+        self.vectors = vectors
+        self._lexical: "Lexical | None" = None
         self.index = faiss.IndexFlatIP(vectors.shape[1])
         self.index.add(vectors)
 
@@ -197,15 +301,32 @@ class DocumentIndex:
             and (not collections or c.collection in collections)
         ]
 
-    def search(self, query: str, caller: Caller, k: int = TOP_K,
-               collections: list[str] | None = None) -> list[tuple[Chunk, float]]:
+    def search(self, query: str, caller: Caller, k: int | None = None,
+               collections: list[str] | None = None, tuning: dict | None = None,
+               qvec: list[float] | None = None) -> list[tuple[Chunk, float]]:
+        """Top passages for `query` that `caller` may read. `tuning` (config.retrieval_tuning,
+        promoted from evals/loop.py) may fetch a larger pool and re-rank it; the pool comes
+        from the permission-filtered FAISS search, so re-ranking never sees a chunk the
+        caller may not read."""
+        t = {**config.retrieval_tuning(), **(tuning or {})}
+        k = k or t["k"]
         allowed = self.allowed_ids(caller, collections)
         if not allowed:
             return []
         params = faiss.SearchParameters(sel=faiss.IDSelectorBatch(np.array(allowed, dtype="int64")))
-        qvec = np.array([self.embed(query)], dtype="float32")
-        scores, ids = self.index.search(qvec, min(k, len(allowed)), params=params)
-        return [(self.chunks[i], float(s)) for s, i in zip(scores[0], ids[0]) if i >= 0]
+        q = np.array([qvec if qvec is not None else self.embed(query)], dtype="float32")
+        pool = max(k, t["pool"] or k)
+        scores, ids = self.index.search(q, min(pool, len(allowed)), params=params)
+        hits = [(int(i), float(s)) for s, i in zip(scores[0], ids[0]) if i >= 0]
+        if t.get("hybrid") is not None:
+            if self._lexical is None:
+                self._lexical = Lexical(self.chunks)
+            # Lexical scores only over `allowed`: the same permission boundary as FAISS.
+            lex = self._lexical.top(query, allowed, pool)
+            hits = fuse(hits, lex, t["hybrid"])
+        hits = adjust_preambles(hits, self.chunks, t.get("preamble_penalty"), t.get("drop_redundant_preamble"))
+        return [(self.chunks[i], s) for i, s in rerank(hits, k, self.chunks, self.vectors,
+                                                        t["per_doc_cap"], t["mmr_lambda"], t.get("lead") or 0)]
 
     # Whole-document access goes through the same rule.
     def document(self, path: str, caller: Caller) -> list[Chunk] | None:

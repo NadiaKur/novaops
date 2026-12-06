@@ -186,6 +186,8 @@ python -m evals.submission --only vendor   # the 3 Vendor traces of EVALUATION-I
 python -m scripts.make_vendor_samples      # sample PDF / Word / email attachments for the Vendor UI (samples/vendor/)
 python -m renewal schedule --as-of 2026-07-01   # Workflow 4: the scheduled scan; see "Workflow 4" for every step
 python -m evals.renewal --extra --fill-submission   # Workflow 4 eval: R-I-01..03 (+2), each stage its own process, replayed twice
+python -m evals.loop --batch 1                     # Milestone 8: baseline + bounded candidate rounds against the gate (batches 1-4)
+python -m evals.loop --promote <id> --by "<name>" # a person accepts one passing proposal
 python -m scripts.chat E001 UG_REGULAR   # interactive, terminal
 python -m ui.app                  # interactive, browser: http://127.0.0.1:8090 (starts the tool server if needed)
 python -m scripts.reset_db        # reseed the database
@@ -357,6 +359,51 @@ the scoped rubric; two citation/faithfulness zeros (M-S-01 t3, W-S-01 t1) say th
 records were absent from the evidence when they are present in the trace, which points at the
 per-result truncation (2,500 characters) in the digest. Both are judge calibration, recorded
 here rather than tuned away against the measured set.
+
+## Milestone 8: loop engineering (Lesson 12)
+
+**What was measured.** Retrieval, the weakest number: the golden `retrieval_expectations`
+give mean document recall 0.60 and 4/5 cases pass (WF_ONBOARD_001 fails). It is measured
+without a chat model, so every candidate sees the same inputs.
+
+**The loop** ([evals/loop.py](evals/loop.py)): a baseline before any change. Each round is a
+fixed list of candidates written before that round ran, and each candidate is one change to
+how the 5 passages are chosen ([server/retrieval.py](server/retrieval.py): `rerank`,
+`adjust_preambles`, all off by default). The loop only proposes. A person promotes one
+passing proposal with `--promote <id> --by "<name>"`, which writes `retrieval_tuning.json`
+and logs before/after. A candidate that failed the gate cannot be promoted
+([tests/test_loop.py](tests/test_loop.py)).
+
+**The gate, in code, identical for every candidate:**
+- mean recall strictly up;
+- no case's recall lower, no section lost, no passing case failing;
+- the same context budget (5 passages);
+- no passage a caller may not read, for a regular employee, HR, IT and a manager;
+- from round 3, no contract or memo fact lost that the baseline reaches (`FACT_PROBES`:
+  Webex seat limit and cost, notice period, SupportDesk owner, the 7,500 threshold).
+
+**Four rounds, 14 candidates, none passed. Nothing was promoted and the search is unchanged.**
+
+| Round | Candidates | Best mean recall | Why the gate refused |
+| --- | --- | --- | --- |
+| 1 | 8 passages; at most 2 or 1 per document; MMR 0.7, 0.5 | 0.70 (1 per document) | "Escalation" lost in SIMPLE_002 and SIMPLE_004; 8 passages breaks the budget; MMR lowers recall |
+| 2 (written after round 1) | the first 1, 2 or 3 passages by relevance, then 1 per new document | 0.70 | "Escalation" still lost: it sits at rank 3 / 5, behind passages of the same document |
+| 3 (written after round 2) | lower a document's opening passage by 0.05 or 0.10; drop an opening fully repeated in the header | 0.60 | no gain; dropping or lowering openings costs WF_WEBEX_001 its pass, because an opening is often the only passage that brings a document in |
+| 4 (written after round 3) | hybrid search: add an exact-word ranking (BM25, permission-filtered like FAISS) and combine by rank fusion or by weight 0.1 / 0.2 | 0.60 | no gain in recall; SIMPLE_004 loses "Escalation" in all three |
+
+**What it showed.** Two things the expectations ask for compete for the same 5 slots: more
+documents, and the right sections of the top document. Recall can be raised only by giving
+up a required section or a passing case. So the honest answer is to keep the current search,
+and that decision was made by the measurement. Round 4 changed what the candidates are (exact words as well as meaning), and recall still
+did not move. One observation, recorded and NOT acted on: in SIMPLE_004 the "Escalation"
+section the baseline is credited with comes from `webex_license_assignment.md`, which is
+not an expected document, because the golden section check matches a title in any returned
+document. Loosening that check now would be arguing with the gate, so it stays.
+Results: [evals/results/loop/](evals/results/loop/) (`batch-1..4.json`).
+
+**The change that was kept by measurement** is the earlier `rearm_docs` rule (see "Evidence
+so far"). Baseline S2 83% with turn 9 at 0/3; after, 86% with turn 9 at 3/3 over 3 runs. Two
+other changes were reverted on their numbers.
 
 ## Workflow 3: Vendor (optional)
 
@@ -536,4 +583,5 @@ saved vendor records included.
 | 5 | Observability and evals | done |
 | 6 | Vendor: standalone CRM extraction (optional) | done |
 | 7 | Renewal: scheduled, paused for people, durable (optional) | done |
+| 8 | Loop engineering: bounded loop, gate in code, human promotion (optional) | done: 4 rounds, 14 candidates, none passed the gate, nothing promoted |
 | 10 | Submission | |

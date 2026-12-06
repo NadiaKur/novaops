@@ -53,6 +53,29 @@ LANGFUSE_PUBLIC_KEY = os.environ.get("LANGFUSE_PUBLIC_KEY", "")
 LANGFUSE_SECRET_KEY = os.environ.get("LANGFUSE_SECRET_KEY", "")
 EMBED_DIM = 1024
 
+# Search tuning, PROMOTED by a person from the improvement loop (evals/loop.py --promote;
+# Milestone 8). The file is committed; without it the search is the original top-5.
+# k: passages returned; pool: candidates fetched before re-ranking; per_doc_cap: at most this
+# many passages per document; mmr_lambda: relevance vs diversity (1.0 = relevance only);
+# lead: the first `lead` passages are chosen by relevance alone, per_doc_cap applies after them;
+# preamble_penalty: subtracted from the score of a document's opening passage (no section);
+# drop_redundant_preamble: drop an opening passage whose whole text is already the header
+# that every passage of that document carries (retrieval.HEADER_CHARS);
+# hybrid: also rank by exact words (BM25) and combine: "rrf" (reciprocal rank fusion) or a
+# weight w for score = vector + w * (bm25 / best bm25). None = vector search only.
+RETRIEVAL_TUNING_PATH = ROOT / "retrieval_tuning.json"
+RETRIEVAL_TUNING_DEFAULT = {"k": 5, "pool": 5, "per_doc_cap": None, "mmr_lambda": None, "lead": 0,
+                            "preamble_penalty": None, "drop_redundant_preamble": False,
+                            "hybrid": None}
+
+
+def retrieval_tuning() -> dict:
+    import json
+    if RETRIEVAL_TUNING_PATH.exists():
+        promoted = json.loads(RETRIEVAL_TUNING_PATH.read_text(encoding="utf-8"))
+        return {**RETRIEVAL_TUNING_DEFAULT, **promoted.get("tuning", {})}
+    return dict(RETRIEVAL_TUNING_DEFAULT)
+
 # The tool server. Port 9890 so it can run alongside the lesson servers (9877/9878).
 MCP_HOST = os.environ.get("MCP_HOST", "127.0.0.1")
 MCP_PORT = int(os.environ.get("MCP_PORT", "9890"))

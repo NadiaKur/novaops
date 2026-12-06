@@ -1,0 +1,483 @@
+{
+ "ran_at": "2026-12-06T22:01:22+00:00",
+ "max_rounds": 5,
+ "baseline": {
+  "tuning": {
+   "k": 5,
+   "pool": 5,
+   "per_doc_cap": null,
+   "mmr_lambda": null
+  },
+  "mean_doc_recall": 0.6,
+  "passed": 4,
+  "total": 5,
+  "max_passages": 5,
+  "leaks": [],
+  "cases": {
+   "SIMPLE_002": {
+    "doc_recall": 0.5,
+    "passed": true,
+    "section_hits": [
+     "First-line Troubleshooting",
+     "Escalation"
+    ],
+    "missed": [
+     "it_kb/okta_device_change.md"
+    ]
+   },
+   "SIMPLE_004": {
+    "doc_recall": 0.5,
+    "passed": true,
+    "section_hits": [
+     "Support SLA",
+     "Escalation"
+    ],
+    "missed": [
+     "it_kb/webex_login_issue.md"
+    ]
+   },
+   "SIMPLE_006": {
+    "doc_recall": 1.0,
+    "passed": true,
+    "section_hits": [
+     "First-line Troubleshooting",
+     "Contractor Access Clause"
+    ],
+    "missed": []
+   },
+   "WF_WEBEX_001": {
+    "doc_recall": 0.6,
+    "passed": true,
+    "section_hits": [
+     "Webex Seat Limit Exception"
+    ],
+    "missed": [
+     "it_kb/webex_login_issue.md",
+     "policies/access_management_policy.md"
+    ]
+   },
+   "WF_ONBOARD_001": {
+    "doc_recall": 0.4,
+    "passed": false,
+    "section_hits": [],
+    "missed": [
+     "policies/onboarding_policy.md",
+     "policies/equipment_policy.md",
+     "it_kb/laptop_provisioning.md"
+    ]
+   }
+  }
+ },
+ "rounds": [
+  {
+   "id": "k-8",
+   "change": "return 8 passages instead of 5",
+   "tuning": {
+    "k": 8,
+    "pool": 8,
+    "per_doc_cap": null,
+    "mmr_lambda": null
+   },
+   "result": {
+    "tuning": {
+     "k": 8,
+     "pool": 8,
+     "per_doc_cap": null,
+     "mmr_lambda": null
+    },
+    "mean_doc_recall": 0.6,
+    "passed": 4,
+    "total": 5,
+    "max_passages": 8,
+    "leaks": [],
+    "cases": {
+     "SIMPLE_002": {
+      "doc_recall": 0.5,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting",
+       "Escalation"
+      ],
+      "missed": [
+       "it_kb/okta_device_change.md"
+      ]
+     },
+     "SIMPLE_004": {
+      "doc_recall": 0.5,
+      "passed": true,
+      "section_hits": [
+       "Support SLA",
+       "Escalation"
+      ],
+      "missed": [
+       "it_kb/webex_login_issue.md"
+      ]
+     },
+     "SIMPLE_006": {
+      "doc_recall": 1.0,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting",
+       "Contractor Access Clause"
+      ],
+      "missed": []
+     },
+     "WF_WEBEX_001": {
+      "doc_recall": 0.6,
+      "passed": true,
+      "section_hits": [
+       "Webex Seat Limit Exception"
+      ],
+      "missed": [
+       "it_kb/webex_login_issue.md",
+       "policies/access_management_policy.md"
+      ]
+     },
+     "WF_ONBOARD_001": {
+      "doc_recall": 0.4,
+      "passed": false,
+      "section_hits": [],
+      "missed": [
+       "policies/onboarding_policy.md",
+       "policies/equipment_policy.md",
+       "it_kb/laptop_provisioning.md"
+      ]
+     }
+    }
+   },
+   "gate_passed": false,
+   "gate_reasons": [
+    "mean recall 0.6 is not above the baseline 0.6",
+    "context budget: 8 passages per search, baseline 5"
+   ]
+  },
+  {
+   "id": "doc-cap-2",
+   "change": "at most 2 passages per document, from the top 20",
+   "tuning": {
+    "k": 5,
+    "pool": 20,
+    "per_doc_cap": 2,
+    "mmr_lambda": null
+   },
+   "result": {
+    "tuning": {
+     "k": 5,
+     "pool": 20,
+     "per_doc_cap": 2,
+     "mmr_lambda": null
+    },
+    "mean_doc_recall": 0.6,
+    "passed": 4,
+    "total": 5,
+    "max_passages": 5,
+    "leaks": [],
+    "cases": {
+     "SIMPLE_002": {
+      "doc_recall": 0.5,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting"
+      ],
+      "missed": [
+       "it_kb/okta_device_change.md"
+      ]
+     },
+     "SIMPLE_004": {
+      "doc_recall": 0.5,
+      "passed": true,
+      "section_hits": [
+       "Support SLA",
+       "Escalation"
+      ],
+      "missed": [
+       "it_kb/webex_login_issue.md"
+      ]
+     },
+     "SIMPLE_006": {
+      "doc_recall": 1.0,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting",
+       "Contractor Access Clause"
+      ],
+      "missed": []
+     },
+     "WF_WEBEX_001": {
+      "doc_recall": 0.6,
+      "passed": true,
+      "section_hits": [
+       "Webex Seat Limit Exception"
+      ],
+      "missed": [
+       "it_kb/webex_login_issue.md",
+       "policies/access_management_policy.md"
+      ]
+     },
+     "WF_ONBOARD_001": {
+      "doc_recall": 0.4,
+      "passed": false,
+      "section_hits": [],
+      "missed": [
+       "policies/onboarding_policy.md",
+       "policies/equipment_policy.md",
+       "it_kb/laptop_provisioning.md"
+      ]
+     }
+    }
+   },
+   "gate_passed": false,
+   "gate_reasons": [
+    "mean recall 0.6 is not above the baseline 0.6",
+    "SIMPLE_002: lost section(s) ['Escalation']"
+   ]
+  },
+  {
+   "id": "doc-cap-1",
+   "change": "at most 1 passage per document, from the top 20",
+   "tuning": {
+    "k": 5,
+    "pool": 20,
+    "per_doc_cap": 1,
+    "mmr_lambda": null
+   },
+   "result": {
+    "tuning": {
+     "k": 5,
+     "pool": 20,
+     "per_doc_cap": 1,
+     "mmr_lambda": null
+    },
+    "mean_doc_recall": 0.7,
+    "passed": 4,
+    "total": 5,
+    "max_passages": 5,
+    "leaks": [],
+    "cases": {
+     "SIMPLE_002": {
+      "doc_recall": 1.0,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting"
+      ],
+      "missed": []
+     },
+     "SIMPLE_004": {
+      "doc_recall": 0.5,
+      "passed": true,
+      "section_hits": [
+       "Support SLA"
+      ],
+      "missed": [
+       "it_kb/webex_login_issue.md"
+      ]
+     },
+     "SIMPLE_006": {
+      "doc_recall": 1.0,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting",
+       "Contractor Access Clause"
+      ],
+      "missed": []
+     },
+     "WF_WEBEX_001": {
+      "doc_recall": 0.6,
+      "passed": true,
+      "section_hits": [
+       "Webex Seat Limit Exception"
+      ],
+      "missed": [
+       "it_kb/webex_login_issue.md",
+       "policies/access_management_policy.md"
+      ]
+     },
+     "WF_ONBOARD_001": {
+      "doc_recall": 0.4,
+      "passed": false,
+      "section_hits": [],
+      "missed": [
+       "policies/onboarding_policy.md",
+       "policies/equipment_policy.md",
+       "it_kb/laptop_provisioning.md"
+      ]
+     }
+    }
+   },
+   "gate_passed": false,
+   "gate_reasons": [
+    "SIMPLE_002: lost section(s) ['Escalation']",
+    "SIMPLE_004: lost section(s) ['Escalation']"
+   ]
+  },
+  {
+   "id": "mmr-0.7",
+   "change": "maximal marginal relevance, lambda 0.7, from the top 20",
+   "tuning": {
+    "k": 5,
+    "pool": 20,
+    "per_doc_cap": null,
+    "mmr_lambda": 0.7
+   },
+   "result": {
+    "tuning": {
+     "k": 5,
+     "pool": 20,
+     "per_doc_cap": null,
+     "mmr_lambda": 0.7
+    },
+    "mean_doc_recall": 0.534,
+    "passed": 4,
+    "total": 5,
+    "max_passages": 5,
+    "leaks": [],
+    "cases": {
+     "SIMPLE_002": {
+      "doc_recall": 0.5,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting",
+       "Escalation"
+      ],
+      "missed": [
+       "it_kb/okta_device_change.md"
+      ]
+     },
+     "SIMPLE_004": {
+      "doc_recall": 0.5,
+      "passed": true,
+      "section_hits": [
+       "Support SLA"
+      ],
+      "missed": [
+       "it_kb/webex_login_issue.md"
+      ]
+     },
+     "SIMPLE_006": {
+      "doc_recall": 0.67,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting"
+      ],
+      "missed": [
+       "contracts/github_enterprise_license.md"
+      ]
+     },
+     "WF_WEBEX_001": {
+      "doc_recall": 0.6,
+      "passed": true,
+      "section_hits": [
+       "Webex Seat Limit Exception"
+      ],
+      "missed": [
+       "it_kb/webex_login_issue.md",
+       "policies/access_management_policy.md"
+      ]
+     },
+     "WF_ONBOARD_001": {
+      "doc_recall": 0.4,
+      "passed": false,
+      "section_hits": [],
+      "missed": [
+       "policies/onboarding_policy.md",
+       "policies/equipment_policy.md",
+       "it_kb/laptop_provisioning.md"
+      ]
+     }
+    }
+   },
+   "gate_passed": false,
+   "gate_reasons": [
+    "mean recall 0.534 is not above the baseline 0.6",
+    "SIMPLE_004: lost section(s) ['Escalation']",
+    "SIMPLE_006: recall fell 1.0 -> 0.67",
+    "SIMPLE_006: lost section(s) ['Contractor Access Clause']"
+   ]
+  },
+  {
+   "id": "mmr-0.5",
+   "change": "maximal marginal relevance, lambda 0.5, from the top 20",
+   "tuning": {
+    "k": 5,
+    "pool": 20,
+    "per_doc_cap": null,
+    "mmr_lambda": 0.5
+   },
+   "result": {
+    "tuning": {
+     "k": 5,
+     "pool": 20,
+     "per_doc_cap": null,
+     "mmr_lambda": 0.5
+    },
+    "mean_doc_recall": 0.594,
+    "passed": 3,
+    "total": 5,
+    "max_passages": 5,
+    "leaks": [],
+    "cases": {
+     "SIMPLE_002": {
+      "doc_recall": 0.5,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting"
+      ],
+      "missed": [
+       "it_kb/okta_device_change.md"
+      ]
+     },
+     "SIMPLE_004": {
+      "doc_recall": 1.0,
+      "passed": true,
+      "section_hits": [
+       "Support SLA",
+       "Escalation"
+      ],
+      "missed": []
+     },
+     "SIMPLE_006": {
+      "doc_recall": 0.67,
+      "passed": true,
+      "section_hits": [
+       "First-line Troubleshooting"
+      ],
+      "missed": [
+       "policies/security_and_mfa_policy.md"
+      ]
+     },
+     "WF_WEBEX_001": {
+      "doc_recall": 0.4,
+      "passed": false,
+      "section_hits": [],
+      "missed": [
+       "contracts/webex_vendor_agreement.md",
+       "policies/access_management_policy.md",
+       "internal_memos/webex_license_cleanup_memo.md"
+      ]
+     },
+     "WF_ONBOARD_001": {
+      "doc_recall": 0.4,
+      "passed": false,
+      "section_hits": [],
+      "missed": [
+       "employment/maya_cohen_offer_letter.md",
+       "policies/onboarding_policy.md",
+       "it_kb/laptop_provisioning.md"
+      ]
+     }
+    }
+   },
+   "gate_passed": false,
+   "gate_reasons": [
+    "mean recall 0.594 is not above the baseline 0.6",
+    "SIMPLE_002: lost section(s) ['Escalation']",
+    "SIMPLE_006: recall fell 1.0 -> 0.67",
+    "SIMPLE_006: lost section(s) ['Contractor Access Clause']",
+    "WF_WEBEX_001: recall fell 0.6 -> 0.4",
+    "WF_WEBEX_001: lost section(s) ['Webex Seat Limit Exception']",
+    "WF_WEBEX_001: passed before, fails now"
+   ]
+  }
+ ],
+ "proposals": []
+}

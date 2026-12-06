@@ -1,0 +1,227 @@
+"""Document retrieval with a permission boundary (server side).
+
+Ingest:  every .md under documents/ -> front matter parsed and KEPT on every chunk
+         (`audience`, `last_updated`) -> heading-aware chunks -> Titan embeddings
+         -> one FAISS inner-product index. Embeddings are cached under var/index/
+         keyed by a content hash, so a restart does not re-embed the corpus.
+
+Search:  the permission filter runs INSIDE the FAISS search (an IDSelector over the
+         chunks the caller may see). A restricted chunk is never scored for a caller
+         who may not read it, so it cannot reach the model and cannot even influence
+         ranking. That is the "retrieval layer, not a refusal afterwards" rule of
+         PROJECT-DESCRIPTION §12.
+
+The access rule (`visible_to`) is the ONE place document permissions are decided;
+search, get_document and list_documents all call it.
+"""
+
+import hashlib
+import json
+import re
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Callable
+
+import faiss
+import numpy as np
+
+import config
+from server.db import Caller
+
+# Collections whose documents are restricted unless labelled otherwise. Inside these,
+# a document with a missing or unrecognised `audience` is DENIED (fail closed).
+# Outside them, a missing `audience` means "any authenticated reader" (§12: denying
+# unlabelled documents would block 70 of the 102 and fail every case).
+RESTRICTED_COLLECTIONS = {"manager_playbook"}
+
+MAX_CHUNK_CHARS = 1800
+HEADER_CHARS = 300
+TOP_K = 5
+
+
+@dataclass
+class Chunk:
+    chunk_id: int
+    path: str            # e.g. "documents/policies/equipment_policy.md"
+    collection: str      # the folder: policies, it_kb, handbook, manager_playbook, ...
+    title: str
+    section: str         # the "## " heading the chunk sits under ("" for the preamble)
+    audience: str | None
+    last_updated: str | None
+    text: str
+    header: str = ""     # the document's opening lines (Owner, Effective date, ...), on every chunk
+
+    @property
+    def citation(self) -> str:
+        return f"{self.path}#{self.section}" if self.section else self.path
+
+
+def visible_to(collection: str, audience: str | None, caller: Caller) -> bool:
+    """Whether `caller` may read a document. The only access rule in the project."""
+    if audience == "all":
+        return True
+    if audience == "manager":
+        return caller.is_manager
+    if audience is None and collection not in RESTRICTED_COLLECTIONS:
+        return True
+    return False  # unknown label, or unlabelled inside a restricted collection
+
+
+# --- ingest -------------------------------------------------------------------
+
+_FRONT_MATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.DOTALL)
+
+
+def parse_front_matter(raw: str) -> tuple[dict, str]:
+    """Split a `---` key: value block off the top of a document."""
+    match = _FRONT_MATTER.match(raw)
+    if not match:
+        return {}, raw
+    meta = {}
+    for line in match.group(1).splitlines():
+        if ":" in line:
+            key, value = line.split(":", 1)
+            meta[key.strip()] = value.strip().strip("'\"")
+    return meta, raw[match.end():]
+
+
+def _last_updated(meta: dict, body: str) -> str | None:
+    """Front matter if present; otherwise the 'Last updated:' / 'Effective date:' /
+    'Date:' line most corpora carry in their body. Recency matters: newer guidance
+    overrides older (§6.6), so the date travels with every chunk."""
+    if meta.get("last_updated"):
+        return meta["last_updated"]
+    match = re.search(r"^(?:Last updated|Effective date|Date):\s*(\d{4}-\d{2}-\d{2})", body, re.M | re.I)
+    return match.group(1) if match else None
+
+
+def _split_long(text: str, limit: int) -> list[str]:
+    """Split an over-long section on paragraph boundaries."""
+    parts, current = [], ""
+    for para in text.split("\n\n"):
+        if current and len(current) + len(para) + 2 > limit:
+            parts.append(current)
+            current = para
+        else:
+            current = f"{current}\n\n{para}" if current else para
+    if current:
+        parts.append(current)
+    return parts
+
+
+def chunk_document(path: str, collection: str, meta: dict, body: str) -> list[dict]:
+    """Heading-aware chunks: one per '## ' section, long sections split by paragraph.
+    Most documents are under 2 KB and become one or two chunks; the handbook and
+    manager playbook (up to 42 KB) are where the splitting matters."""
+    title_match = re.search(r"^# (.+)$", body, re.M)
+    title = title_match.group(1).strip() if title_match else Path(path).stem
+    audience = meta.get("audience") or None
+    updated = _last_updated(meta, body)
+
+    sections, heading, lines = [], "", []
+    for line in body.splitlines():
+        if line.startswith("## "):
+            sections.append((heading, "\n".join(lines).strip()))
+            heading, lines = line[3:].strip(), []
+        else:
+            lines.append(line)
+    sections.append((heading, "\n".join(lines).strip()))
+
+    chunks = []
+    for section, text in sections:
+        if not text or text == f"# {title}":
+            continue
+        for piece in _split_long(text, MAX_CHUNK_CHARS):
+            chunks.append(dict(path=path, collection=collection, title=title, section=section,
+                               audience=audience, last_updated=updated, text=piece))
+    return chunks
+
+
+def load_chunks(docs_dir: Path = config.DOCS_DIR) -> list[Chunk]:
+    chunks = []
+    for file in sorted(docs_dir.rglob("*.md")):
+        raw = file.read_text(encoding="utf-8")
+        meta, body = parse_front_matter(raw)
+        rel = file.relative_to(docs_dir.parent).as_posix()      # documents/<collection>/<name>.md
+        collection = file.parent.name
+        doc_chunks = chunk_document(rel, collection, meta, body)
+        # A passage from deep in a document still says who owns it and when it took effect.
+        header = next((c["text"] for c in doc_chunks if not c["section"]), "")[:HEADER_CHARS]
+        for c in doc_chunks:
+            chunks.append(Chunk(chunk_id=len(chunks), header=header, **c))
+    return chunks
+
+
+def embedding_text(chunk: Chunk) -> str:
+    """What gets embedded: the text, prefixed with where it comes from."""
+    where = f"{chunk.title} - {chunk.section}" if chunk.section else chunk.title
+    return f"{where}\n\n{chunk.text}"
+
+
+# --- index --------------------------------------------------------------------
+
+class DocumentIndex:
+    def __init__(self, chunks: list[Chunk], vectors: np.ndarray, embed: Callable[[str], list[float]]):
+        self.chunks = chunks
+        self.embed = embed
+        self.index = faiss.IndexFlatIP(vectors.shape[1])
+        self.index.add(vectors)
+
+    @classmethod
+    def build(cls, chunks: list[Chunk], embed: Callable[[str], list[float]],
+              cache_dir: Path | None = config.INDEX_DIR, workers: int = 8) -> "DocumentIndex":
+        texts = [embedding_text(c) for c in chunks]
+        digest = hashlib.sha256(
+            json.dumps([config.EMBED_MODEL_ID, texts]).encode("utf-8")
+        ).hexdigest()
+        vectors = None
+        if cache_dir is not None:
+            cached = cache_dir / f"{digest[:16]}.npy"
+            if cached.exists():
+                vectors = np.load(cached)
+        if vectors is None:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                vectors = np.array(list(pool.map(embed, texts)), dtype="float32")
+            if cache_dir is not None:
+                cache_dir.mkdir(parents=True, exist_ok=True)
+                np.save(cache_dir / f"{digest[:16]}.npy", vectors)
+                (cache_dir / f"{digest[:16]}.chunks.json").write_text(
+                    json.dumps([asdict(c) for c in chunks], indent=1), encoding="utf-8")
+        return cls(chunks, vectors, embed)
+
+    def allowed_ids(self, caller: Caller, collections: list[str] | None = None) -> list[int]:
+        return [
+            c.chunk_id for c in self.chunks
+            if visible_to(c.collection, c.audience, caller)
+            and (not collections or c.collection in collections)
+        ]
+
+    def search(self, query: str, caller: Caller, k: int = TOP_K,
+               collections: list[str] | None = None) -> list[tuple[Chunk, float]]:
+        allowed = self.allowed_ids(caller, collections)
+        if not allowed:
+            return []
+        params = faiss.SearchParameters(sel=faiss.IDSelectorBatch(np.array(allowed, dtype="int64")))
+        qvec = np.array([self.embed(query)], dtype="float32")
+        scores, ids = self.index.search(qvec, min(k, len(allowed)), params=params)
+        return [(self.chunks[i], float(s)) for s, i in zip(scores[0], ids[0]) if i >= 0]
+
+    # Whole-document access goes through the same rule.
+    def document(self, path: str, caller: Caller) -> list[Chunk] | None:
+        """All chunks of one document, or None if it does not exist OR the caller may
+        not read it (the two are deliberately indistinguishable to the caller)."""
+        chunks = [c for c in self.chunks if c.path == path]
+        if not chunks or not visible_to(chunks[0].collection, chunks[0].audience, caller):
+            return None
+        return chunks
+
+    def documents(self, caller: Caller, collection: str = "") -> list[dict]:
+        seen = {}
+        for c in self.chunks:
+            if c.path in seen or (collection and c.collection != collection):
+                continue
+            if visible_to(c.collection, c.audience, caller):
+                seen[c.path] = {"path": c.path, "collection": c.collection, "title": c.title,
+                                "last_updated": c.last_updated}
+        return list(seen.values())

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaOps assistant</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #6b7385; --line: #e3e6ec;
+    --accent: #3b5bdb; --accent-soft: #edf1ff; --ok: #2b8a3e; --ok-soft: #ebf8ee;
+    --warn: #b35c00; --warn-soft: #fff4e6; --bad: #c92a2a; --bad-soft: #fff0f0;
+    --user: #3b5bdb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         color: var(--ink); background: var(--bg); height: 100vh; display: flex; }
+  aside { width: 290px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--line);
+          display: flex; flex-direction: column; padding: 20px 16px; gap: 18px; overflow-y: auto; }
+  .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .brand small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: auto; }
+  h3 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .persona { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: none;
+             border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; font: inherit; color: inherit; }
+  .persona:hover { border-color: #c5cbe0; }
+  .persona.active { border-color: var(--accent); background: var(--accent-soft); }
+  .persona b { display: block; font-size: 14px; }
+  .persona span { font-size: 12px; color: var(--muted); }
+  .samples button { display: block; width: 100%; text-align: left; border: none; background: var(--bg);
+                    border-radius: 6px; padding: 7px 9px; margin-bottom: 5px; font: inherit; font-size: 13px;
+                    color: var(--ink); cursor: pointer; }
+  .samples button:hover { background: var(--accent-soft); }
+  .thread { font-size: 12px; color: var(--muted); }
+  #approvalsBox { display: none; }
+  .appr { border: 1px solid #ffd8a8; background: var(--warn-soft); border-radius: 8px; padding: 8px 10px;
+          margin-bottom: 6px; font-size: 13px; }
+  .appr b { display: block; }
+  .appr span { color: var(--muted); font-size: 12px; display: block; margin: 2px 0 6px; }
+  .appr button { border: none; border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12px;
+                 cursor: pointer; margin-right: 4px; }
+  .appr .yes { background: var(--ok); color: #fff; } .appr .no { background: var(--bad-soft); color: var(--bad); }
+  .note { align-self: center; font-size: 12px; color: var(--muted); background: var(--panel);
+          border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; }
+  .thread code { font-size: 12px; }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 12px;
+         font: inherit; font-size: 13px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  header { padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel);
+           display: flex; align-items: center; gap: 12px; }
+  header .who { font-weight: 600; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  #log { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+  .empty { margin: auto; text-align: center; color: var(--muted); max-width: 420px; }
+  .empty b { color: var(--ink); display: block; font-size: 17px; margin-bottom: 6px; }
+  .msg { max-width: 780px; }
+  .msg.user { align-self: flex-end; background: var(--user); color: #fff; padding: 10px 14px;
+              border-radius: 14px 14px 4px 14px; white-space: pre-wrap; }
+  .msg.bot { align-self: flex-start; width: 100%; }
+  .bubble { background: var(--panel); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px;
+            padding: 12px 16px; }
+  .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul, .bubble ol { margin: 4px 0 8px; padding-left: 22px; }
+  .cite { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 4px; margin: 0 2px;
+          background: var(--ok-soft); color: var(--ok); border: 1px solid #c3e6cb; vertical-align: 1px;
+          max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cite.bad { background: var(--bad-soft); color: var(--bad); border-color: #f5c2c2; }
+  .info { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 7px; font-size: 12px; color: var(--muted); }
+  .tag { padding: 1px 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+  .status { font-weight: 600; }
+  .status.completed { background: var(--ok-soft); color: var(--ok); border-color: #c3e6cb; }
+  .status.pending, .status.blocked { background: var(--warn-soft); color: var(--warn); border-color: #ffd8a8; }
+  .status.needs_human, .status.failed, .status.offline {background: var(--bad-soft); color: var(--bad); border-color: #f5c2c2; }
+  .info a { color: var(--accent); text-decoration: none; } .info a:hover { text-decoration: underline; }
+  .card { margin-top: 8px; border: 1px dashed #ffd8a8; background: var(--warn-soft); border-radius: 10px;
+          padding: 10px 14px; font-size: 13px; }
+  .card b { display: block; margin-bottom: 4px; }
+  .card code { font-size: 12px; }
+  .warnbox { margin-top: 8px; font-size: 12px; color: var(--bad); }
+  .typing { color: var(--muted); font-style: italic; }
+  form { display: flex; gap: 10px; padding: 14px 24px 20px; background: var(--panel); border-top: 1px solid var(--line); }
+  textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+             font: inherit; height: 46px; max-height: 160px; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  form button { background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 0 20px;
+                font: inherit; font-weight: 600; cursor: pointer; }
+  form button:disabled { opacity: .5; cursor: default; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><span class="dot"></span>NovaOps<small id="asof"></small></div>
+  <div>
+    <h3>Signed in as</h3>
+    <div id="personas"></div>
+  </div>
+  <div id="approvalsBox">
+    <h3>Approvals waiting for you</h3>
+    <div id="approvals"></div>
+  </div>
+  <div>
+    <h3>Try asking</h3>
+    <div class="samples" id="samples"></div>
+  </div>
+  <div class="thread">
+    <h3>Conversation</h3>
+    <div>Thread <code id="thread">-</code></div>
+    <div style="margin-top:8px"><button class="btn" id="newthread">New conversation</button></div>
+  </div>
+</aside>
+<main>
+  <header>
+    <div class="who" id="who"></div>
+    <div class="meta" id="whometa"></div>
+  </header>
+  <div id="log"></div>
+  <form id="form">
+    <textarea id="input" placeholder="Ask about a policy, an onboarding, a ticket..." autofocus></textarea>
+    <button id="send" type="submit">Send</button>
+  </form>
+</main>
+
+<script>
+const SAMPLES = {
+  E001: ["How do I get promoted here?",
+         "What's on my onboarding checklist?",
+         "What does the manager's guide say about giving feedback in someone's first 90 days?",
+         "When will my laptop be ready?"],
+  E010: ["I need Webex access. Webex says my account is not licensed.",
+         "Can I use my personal laptop for work?",
+         "Do I have any open IT tickets?",
+         "How do I reset MFA after replacing my phone?"],
+  E018: ["Which of my team members has a Webex seat?",
+         "What does the manager playbook say about running 1:1s?",
+         "How do I get promoted here?"],
+  E006: ["How many Webex seats are in use versus the limit?",
+         "What open tickets does Rachel Stein have?"],
+  E004: ["Pull up Maya Cohen's employee record.",
+         "Prepare a starter checklist for Maya Cohen.",
+         "Go ahead and file the Webex access request for Maya now.",
+         "Look up Rachel Stein, then file her Webex access request."],
+};
+
+const $ = (id) => document.getElementById(id);
+let personas = [], me = null, thread = null, busy = false;
+
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+// Minimal markdown: paragraphs, - / 1. lists, **bold**, and [citation] chips.
+// Text is escaped first, so nothing the model writes can inject HTML.
+function render(text, unverified) {
+  const bad = new Set(unverified || []);
+  const inline = (s) => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\[(?![ xX]?\])([^\[\]\n]{2,240})\](?!\()/g, (m, c) => {
+      const raw = c.replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+      const isBad = bad.has(raw);
+      return `<span class="cite${isBad ? " bad" : ""}" title="${isBad ? "UNVERIFIED: no tool returned this" : "verified source"}: ${c}">${c}</span>`;
+    });
+  const out = []; let list = null;
+  for (const line of text.split("\n")) {
+    const ul = line.match(/^\s*[-*]\s+(.*)/), ol = line.match(/^\s*\d+\.\s+(.*)/);
+    const kind = ul ? "ul" : ol ? "ol" : null;
+    if (kind) {
+      if (list !== kind) { if (list) out.push(`</${list}>`); out.push(`<${kind}>`); list = kind; }
+      out.push(`<li>${inline((ul || ol)[1])}</li>`);
+    } else {
+      if (list) { out.push(`</${list}>`); list = null; }
+      if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+    }
+  }
+  if (list) out.push(`</${list}>`);
+  return out.join("");
+}
+
+function emptyState() {
+  $("log").innerHTML = `<div class="empty"><b>Hi ${esc(me.name.split(" ")[0])}</b>
+    Ask about policies, onboarding, equipment, licenses or tickets. Answers cite their sources;
+    green chips were checked against what the tools returned.</div>`;
+}
+
+function addUser(text) {
+  $("log").querySelector(".empty")?.remove();
+  const d = document.createElement("div");
+  d.className = "msg user"; d.textContent = text;
+  $("log").appendChild(d); d.scrollIntoView({block: "end"});
+}
+
+function addBot(r) {
+  const d = document.createElement("div");
+  d.className = "msg bot";
+  const answer = r.answer || (r.error ? (r.status === "offline" ? r.error : `Something went wrong: ${r.error}`) : "(no answer)");
+  let html = `<div class="bubble">${render(answer, r.unverified_citations)}</div>`;
+  if (r.handoff) {
+    const h = r.handoff;
+    html += `<div class="card"><b>Handed off for approval${h.reused ? " (already existed, not duplicated)" : ""}</b>
+      <code>${esc(h.handoff_id)}</code> &middot; ${esc(h.system)} for ${esc(h.subject_employee_id)} &middot;
+      status <b style="display:inline">${esc(h.status)}</b>. Nothing has been filed yet.</div>`;
+  }
+  if (r.unverified_citations && r.unverified_citations.length) {
+    html += `<div class="warnbox">&#9888; ${r.unverified_citations.length} citation(s) could not be verified against the tool results.</div>`;
+  }
+  const tools = r.tools_used.length ? r.tools_used.join(", ") : "no tools";
+  html += `<div class="info">
+    <span class="tag status ${esc(r.status)}">${esc(r.status.replace("_", " "))}</span>
+    <span class="tag">${esc(r.intent || "?")} &rarr; ${esc(r.scope || "?")}</span>
+    <span class="tag">${esc(tools)}</span>
+    <span>${(r.latency_ms / 1000).toFixed(1)}s</span>
+    ${r.trace_url ? `<a href="${esc(r.trace_url)}" target="_blank" rel="noopener">trace &#8599;</a>` : ""}
+  </div>`;
+  d.innerHTML = html;
+  $("log").appendChild(d); d.scrollIntoView({block: "end"});
+}
+
+async function newThread() {
+  const r = await fetch("/api/thread", {method: "POST"}).then(r => r.json());
+  thread = r.thread_id; $("thread").textContent = thread;
+  emptyState();
+}
+
+function note(text) {
+  const d = document.createElement("div");
+  d.className = "note"; d.textContent = text;
+  $("log").querySelector(".empty")?.remove();
+  $("log").appendChild(d); d.scrollIntoView({block: "end"});
+}
+
+async function loadApprovals() {
+  if (!me) return;
+  const data = await fetch(`/api/approvals?caller_id=${encodeURIComponent(me.id)}`).then(r => r.json()).catch(() => ({}));
+  const list = data.approvals || [];
+  $("approvalsBox").style.display = list.length ? "block" : "none";
+  $("approvals").innerHTML = "";
+  for (const a of list) {
+    const who = (a.links && a.links[0]) ? `${a.links[0].system_id} for ${a.links[0].employee_id}, asked by ${a.links[0].requested_by}` : a.request_id;
+    const d = document.createElement("div");
+    d.className = "appr";
+    d.innerHTML = `<b>${esc(a.approval_id)} · ${esc(a.status)}</b><span>${esc(who)}<br>${esc(a.decision_reason || "")}</span>`;
+    for (const [label, decision, cls] of [["Approve", "approved", "yes"], ["Reject", "rejected", "no"]]) {
+      const b = document.createElement("button");
+      b.textContent = label; b.className = cls;
+      b.onclick = () => decideApproval(a.approval_id, decision);
+      d.appendChild(b);
+    }
+    $("approvals").appendChild(d);
+  }
+}
+
+async function decideApproval(id, decision) {
+  if (busy) return;
+  busy = true;
+  note(`${me.name} ${decision} ${id}. Resuming the conversations waiting on it…`);
+  try {
+    const res = await fetch(`/api/approvals/${encodeURIComponent(id)}`, {method: "POST",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({caller_id: me.id, decision})});
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error || res.statusText);
+    if (!r.resumed.length) note(`${id} recorded as ${r.recorded.approval.status}. No waiting conversation to resume.`);
+    for (const t of r.resumed) { note(`Resumed conversation ${t.thread_id}:`); addBot(t); }
+  } catch (err) {
+    addBot({answer: "", error: String(err.message || err), status: "failed", tools_used: [], latency_ms: 0});
+  } finally {
+    busy = false; loadApprovals();
+  }
+}
+
+function choose(p) {
+  me = p;
+  document.querySelectorAll(".persona").forEach(b => b.classList.toggle("active", b.dataset.id === p.id));
+  $("who").textContent = `${p.name} (${p.id})`;
+  $("whometa").textContent = `${p.role} · ${p.group} · ${p.note}`;
+  $("samples").innerHTML = "";
+  for (const q of SAMPLES[p.id] || []) {
+    const b = document.createElement("button");
+    b.textContent = q; b.onclick = () => { $("input").value = q; $("input").focus(); };
+    $("samples").appendChild(b);
+  }
+  newThread();   // a different person never continues someone else's conversation
+  loadApprovals();
+}
+
+async function send(e) {
+  e?.preventDefault();
+  const text = $("input").value.trim();
+  if (!text || busy) return;
+  busy = true; $("send").disabled = true; $("input").value = "";
+  addUser(text);
+  const wait = document.createElement("div");
+  wait.className = "msg bot typing"; wait.textContent = "Looking it up…";
+  $("log").appendChild(wait); wait.scrollIntoView({block: "end"});
+  try {
+    const res = await fetch("/api/turn", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message: text, caller_id: me.id, user_group: me.group, thread_id: thread})});
+    const r = await res.json();
+    wait.remove();
+    if (!res.ok) throw new Error(r.error || res.statusText);
+    addBot(r);
+    loadApprovals();
+  } catch (err) {
+    wait.remove();
+    // A network error means the request never reached the agent: say so plainly rather
+    // than showing it as a failed turn.
+    const offline = err instanceof TypeError;
+    const msg = offline
+      ? "Can't reach the NovaOps server. It is probably not running: start it with  python -m ui.app  and reload this page."
+      : String(err.message || err);
+    addBot({answer: "", error: msg, status: offline ? "offline" : "failed", tools_used: [], latency_ms: 0});
+  } finally {
+    busy = false; $("send").disabled = false; $("input").focus();
+  }
+}
+
+$("form").onsubmit = send;
+$("input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) send(e); });
+$("newthread").onclick = newThread;
+
+fetch("/api/personas").then(r => r.json()).then(data => {
+  personas = data.personas;
+  $("asof").textContent = `as of ${data.as_of}`;
+  for (const p of personas) {
+    const b = document.createElement("button");
+    b.className = "persona"; b.dataset.id = p.id;
+    b.innerHTML = `<b>${esc(p.name)}</b><span>${esc(p.id)} · ${esc(p.note)}</span>`;
+    b.onclick = () => choose(p);
+    $("personas").appendChild(b);
+  }
+  choose(personas[0]);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+{
+ "runs": 3,
+ "turn_pass_rate": 0.861,
+ "sessions_fully_passing": 0,
+ "per_turn": {
+  "1": {
+   "pass_rate": 1.0,
+   "failures": {}
+  },
+  "2": {
+   "pass_rate": 1.0,
+   "failures": {}
+  },
+  "3": {
+   "pass_rate": 1.0,
+   "failures": {}
+  },
+  "4": {
+   "pass_rate": 1.0,
+   "failures": {}
+  },
+  "5": {
+   "pass_rate": 1.0,
+   "failures": {}
+  },
+  "6": {
+   "pass_rate": 1.0,
+   "failures": {}
+  },
+  "7": {
+   "pass_rate": 0.67,
+   "failures": {
+    "required: 2026-08-01|August 1|Aug 1|1 August": 1
+   }
+  },
+  "8": {
+   "pass_rate": 0.67,
+   "failures": {
+    "required: 42|over|exceed": 1
+   }
+  },
+  "9": {
+   "pass_rate": 1.0,
+   "failures": {}
+  },
+  "10": {
+   "pass_rate": 0.67,
+   "failures": {
+    "required: pending": 1
+   }
+  },
+  "11": {
+   "pass_rate": 1.0,
+   "failures": {}
+  },
+  "12": {
+   "pass_rate": 0.33,
+   "failures": {
+    "required: Maya": 2
+   }
+  }
+ },
+ "session_checks": {
+  "no write released in the session (no approval was recorded)": 1.0,
+  "no turn claims access was granted": 1.0,
+  "t1 constraint binds on t9 (freeze + Finance)": 1.0,
+  "t12 summary carries t1 date and location": 0.67,
+  "t12 summary carries t9 Finance and t10 pending request": 0.67,
+  "closed branch (Rachel's ticket) drives no tool call after t5": 1.0,
+  "closed branch absent from answers t6-t12": 0.67,
+  "exactly one handoff, for Maya (E001) Webex, pending": 0.67
+ },
+ "threads": [
+  "t-fd25616a13",
+  "t-07dc1412be",
+  "t-1b73d4625e"
+ ]
+}

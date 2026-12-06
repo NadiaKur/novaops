@@ -1,0 +1,26 @@
+# NovaOps project. Versions pinned to the set verified working in Lesson 14
+# (mcp<2 is a hard wall: langchain-mcp-adapters breaks on MCP 2.x).
+boto3==1.44.17
+python-dotenv==1.2.4
+pydantic==2.14.4
+PyYAML==6.0.4
+jsonschema==4.26.0
+httpx==0.29.0
+
+# tool server
+mcp==1.30.0
+faiss-cpu==1.16.0
+numpy==2.5.5
+
+# agent (Milestone 2+)
+langchain==1.5.2
+langchain-core==1.8.5
+langchain-aws==1.10.0
+langgraph==1.2.25
+langgraph-checkpoint-sqlite==3.1.3   # durable threads: approvals must survive a restart (§9)
+langchain-mcp-adapters==0.3.2
+langfuse==5.2.0
+
+# tests
+pytest==9.2.0
+pytest-asyncio==1.5.0

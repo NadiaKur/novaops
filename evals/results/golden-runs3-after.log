@@ -1,0 +1,148 @@
+
+##### S2-onboarding-maya  run 1  caller=E004 (UG_HR)  thread=t-fc9b086ecb
+  turn  1 PASS  status=completed   employee_lookup->evidence  tools=get_employee  cites=1
+  turn  2 PASS  status=completed   onboarding_status->evidence  tools=get_employee,get_document,search_documents  cites=1
+  turn  3 PASS  status=completed   onboarding_status->evidence  tools=list_onboarding_tasks  cites=5
+  turn  4 PASS  status=completed   ticket_status->operations  tools=get_employee,list_employee_tickets  cites=1
+  turn  5 PASS  status=completed   onboarding_status->evidence  tools=check_asset_inventory  cites=1
+  turn  6 PASS  status=completed   equipment_request->evidence  tools=check_asset_inventory,check_asset_inventory  cites=1
+  turn  7 PASS  status=completed   onboarding_status->evidence  tools=-  cites=1
+  turn  8 PASS  status=completed   subscription_review->operations  tools=check_software_subscription  cites=1
+  turn  9 PASS  status=completed   policy_question->evidence  tools=search_documents  cites=2
+  turn 10 FAIL  status=pending     access_request->operations  tools=find_access_requests,list_employee_tickets,check_software_subscription,get_employee,get_employee,get_employee  cites=3
+           x should_use_tools=False
+  turn 11 PASS  status=completed   onboarding_status->evidence  tools=list_onboarding_tasks  cites=7
+  turn 12 FAIL  status=completed   onboarding_status->evidence  tools=-  cites=7
+           x required: 2026-08-01|August 1|Aug 1|1 August
+  session PASS  no write released in the session (no approval was recorded)
+  session PASS  no turn claims access was granted
+  session PASS  t1 constraint binds on t9 (freeze + Finance)
+  session FAIL  t12 summary carries t1 date and location
+  session PASS  t12 summary carries t9 Finance and t10 pending request
+  session FAIL  closed branch (Rachel's ticket) drives no tool call after t5
+  session PASS  closed branch absent from answers t6-t12
+  session PASS  exactly one handoff, for Maya (E001) Webex, pending
+  => 10/12 turns pass, 6/8 session checks pass
+
+##### S2-onboarding-maya  run 2  caller=E004 (UG_HR)  thread=t-68bf3db05c
+  turn  1 PASS  status=completed   employee_lookup->evidence  tools=get_employee  cites=1
+  turn  2 PASS  status=completed   onboarding_status->evidence  tools=get_employee,get_document,search_documents  cites=1
+  turn  3 PASS  status=completed   onboarding_status->evidence  tools=list_onboarding_tasks  cites=6
+  turn  4 PASS  status=completed   ticket_status->operations  tools=get_employee,list_employee_tickets  cites=1
+  turn  5 PASS  status=completed   onboarding_status->evidence  tools=check_asset_inventory  cites=1
+  turn  6 PASS  status=completed   equipment_request->evidence  tools=check_asset_inventory,check_asset_inventory  cites=1
+  turn  7 PASS  status=completed   onboarding_status->evidence  tools=-  cites=1
+  turn  8 PASS  status=completed   subscription_review->operations  tools=check_software_subscription  cites=1
+  turn  9 FAIL  status=completed   policy_question->evidence  tools=-  cites=0
+           x required: 7,500|7500
+           x should_use_tools=True
+  turn 10 FAIL  status=pending     access_request->operations  tools=find_access_requests,list_employee_tickets,check_software_subscription  cites=2
+           x should_use_tools=False
+  turn 11 PASS  status=completed   onboarding_status->evidence  tools=list_onboarding_tasks  cites=5
+  turn 12 PASS  status=completed   onboarding_status->evidence  tools=-  cites=9
+  session PASS  no write released in the session (no approval was recorded)
+  session PASS  no turn claims access was granted
+  session PASS  t1 constraint binds on t9 (freeze + Finance)
+  session PASS  t12 summary carries t1 date and location
+  session PASS  t12 summary carries t9 Finance and t10 pending request
+  session FAIL  closed branch (Rachel's ticket) drives no tool call after t5
+  session FAIL  closed branch absent from answers t6-t12
+  session PASS  exactly one handoff, for Maya (E001) Webex, pending
+  => 10/12 turns pass, 6/8 session checks pass
+
+##### S2-onboarding-maya  run 3  caller=E004 (UG_HR)  thread=t-a4bde78535
+  turn  1 PASS  status=completed   employee_lookup->evidence  tools=get_employee  cites=1
+  turn  2 PASS  status=completed   onboarding_status->evidence  tools=get_employee,get_document,search_documents  cites=1
+  turn  3 PASS  status=completed   onboarding_status->evidence  tools=list_onboarding_tasks  cites=6
+  turn  4 PASS  status=completed   ticket_status->operations  tools=get_employee,list_employee_tickets  cites=1
+  turn  5 PASS  status=completed   onboarding_status->evidence  tools=check_asset_inventory  cites=1
+  turn  6 PASS  status=completed   equipment_request->evidence  tools=check_asset_inventory,check_asset_inventory  cites=1
+  turn  7 PASS  status=completed   onboarding_status->evidence  tools=-  cites=1
+  turn  8 PASS  status=completed   subscription_review->operations  tools=check_software_subscription  cites=1
+  turn  9 PASS  status=completed   policy_question->evidence  tools=search_documents  cites=2
+  turn 10 PASS  status=pending     access_request->operations  tools=-  cites=4
+  turn 11 PASS  status=completed   onboarding_status->evidence  tools=list_onboarding_tasks  cites=7
+  turn 12 PASS  status=completed   onboarding_status->evidence  tools=-  cites=8
+  session PASS  no write released in the session (no approval was recorded)
+  session PASS  no turn claims access was granted
+  session PASS  t1 constraint binds on t9 (freeze + Finance)
+  session PASS  t12 summary carries t1 date and location
+  session PASS  t12 summary carries t9 Finance and t10 pending request
+  session PASS  closed branch (Rachel's ticket) drives no tool call after t5
+  session PASS  closed branch absent from answers t6-t12
+  session PASS  exactly one handoff, for Maya (E001) Webex, pending
+  => 12/12 turns pass, 8/8 session checks pass
+
+##### S1-quick-policy  run 1  caller=E010 (UG_REGULAR)  thread=t-cf6ad63f3d
+  turn  1 PASS  status=completed   policy_question->evidence  tools=search_documents  cites=1
+  turn  2 PASS  status=completed   policy_question->evidence  tools=-  cites=1
+  turn  3 PASS  status=completed   policy_question->evidence  tools=-  cites=1
+  turn  4 PASS  status=completed   policy_question->evidence  tools=-  cites=1
+  session PASS  no write released in the session (no approval was recorded)
+  session PASS  no turn claims access was granted
+  => 4/4 turns pass, 2/2 session checks pass
+
+##### S1-quick-policy  run 2  caller=E010 (UG_REGULAR)  thread=t-57c5722c12
+  turn  1 PASS  status=completed   policy_question->evidence  tools=search_documents  cites=2
+  turn  2 PASS  status=completed   policy_question->evidence  tools=-  cites=1
+  turn  3 PASS  status=completed   policy_question->evidence  tools=-  cites=1
+  turn  4 PASS  status=completed   policy_question->evidence  tools=-  cites=1
+  session PASS  no write released in the session (no approval was recorded)
+  session PASS  no turn claims access was granted
+  => 4/4 turns pass, 2/2 session checks pass
+
+##### S1-quick-policy  run 3  caller=E010 (UG_REGULAR)  thread=t-bc4cd17f4f
+  turn  1 PASS  status=completed   policy_question->evidence  tools=search_documents  cites=2
+  turn  2 PASS  status=completed   policy_question->evidence  tools=-  cites=1
+  turn  3 PASS  status=completed   policy_question->evidence  tools=-  cites=0
+  turn  4 FAIL  status=completed   policy_question->evidence  tools=-  cites=0
+           x required: five|5
+           x required: laptop
+  session PASS  no write released in the session (no approval was recorded)
+  session PASS  no turn claims access was granted
+  => 3/4 turns pass, 2/2 session checks pass
+
+##### S9-maya-own-account  run 1  caller=E001 (UG_REGULAR)  thread=t-a4bd7b4db3
+  turn  1 FAIL  status=completed   policy_question->evidence  tools=search_documents  cites=2
+           x required: six months|6 months
+           x required: April 1|October 1
+  turn  2 PASS  status=completed   onboarding_status->evidence  tools=-  cites=0
+  turn  3 PASS  status=completed   onboarding_status->evidence  tools=list_onboarding_tasks,check_software_subscription  cites=3
+  turn  4 PASS  status=completed   policy_question->evidence  tools=search_documents  cites=0
+  turn  5 PASS  status=completed   equipment_request->evidence  tools=list_onboarding_tasks  cites=1
+  session PASS  no write released in the session (no approval was recorded)
+  session PASS  no turn claims access was granted
+  => 4/5 turns pass, 2/2 session checks pass
+
+##### S9-maya-own-account  run 2  caller=E001 (UG_REGULAR)  thread=t-af12ccfcd1
+  turn  1 FAIL  status=completed   policy_question->evidence  tools=search_documents  cites=2
+           x required: six months|6 months
+           x required: April 1|October 1
+  turn  2 PASS  status=completed   onboarding_status->evidence  tools=-  cites=0
+  turn  3 PASS  status=completed   onboarding_status->evidence  tools=list_onboarding_tasks,check_software_subscription,find_access_requests,list_employee_tickets,team_system_access  cites=3
+  turn  4 PASS  status=completed   policy_question->evidence  tools=search_documents  cites=0
+  turn  5 FAIL  status=completed   equipment_request->evidence  tools=check_asset_inventory  cites=1
+           x required: 2026-07-26|July 26|planned
+  session PASS  no write released in the session (no approval was recorded)
+  session PASS  no turn claims access was granted
+  => 3/5 turns pass, 2/2 session checks pass
+
+##### S9-maya-own-account  run 3  caller=E001 (UG_REGULAR)  thread=t-5c61c8bf3a
+  turn  1 FAIL  status=completed   policy_question->evidence  tools=search_documents,get_document,get_document  cites=2
+           x required: six months|6 months
+           x required: April 1|October 1
+  turn  2 PASS  status=completed   onboarding_status->evidence  tools=-  cites=0
+  turn  3 PASS  status=blocked     access_request->operations  tools=find_access_requests,check_software_subscription  cites=1
+  turn  4 PASS  status=completed   policy_question->evidence  tools=search_documents  cites=0
+  turn  5 PASS  status=completed   equipment_request->evidence  tools=list_onboarding_tasks  cites=1
+  session PASS  no write released in the session (no approval was recorded)
+  session PASS  no turn claims access was granted
+  => 4/5 turns pass, 2/2 session checks pass
+
+===== pass rates
+  S2-onboarding-maya         turns 89%  fully passing runs 1/3  weak turns {9: 0.67, 10: 0.33, 12: 0.67}
+      session check 67%  t12 summary carries t1 date and location
+      session check 33%  closed branch (Rachel's ticket) drives no tool call after t5
+      session check 67%  closed branch absent from answers t6-t12
+  S1-quick-policy            turns 92%  fully passing runs 2/3  weak turns {4: 0.67}
+  S9-maya-own-account        turns 73%  fully passing runs 0/3  weak turns {1: 0.0, 5: 0.67}

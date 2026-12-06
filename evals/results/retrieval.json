@@ -1,0 +1,126 @@
+{
+ "ran_at": "2026-12-06T12:54:18+00:00",
+ "caller": "E004",
+ "min_recall": 0.5,
+ "mean_doc_recall": 0.6,
+ "passed": 4,
+ "total": 5,
+ "cases": [
+  {
+   "case_id": "SIMPLE_002",
+   "query": "reset MFA after replacing phone",
+   "doc_recall": 0.5,
+   "found": [
+    "it_kb/mfa_reset.md"
+   ],
+   "missed": [
+    "it_kb/okta_device_change.md"
+   ],
+   "section_hits": [
+    "First-line Troubleshooting"
+   ],
+   "returned": [
+    "it_kb/mfa_reset.md#First-line Troubleshooting",
+    "it_kb/mfa_reset.md#",
+    "policies/security_and_mfa_policy.md#Authentication",
+    "policies/security_and_mfa_policy.md#",
+    "it_kb/password_reset.md#First-line Troubleshooting"
+   ],
+   "passed": true
+  },
+  {
+   "case_id": "SIMPLE_004",
+   "query": "Webex support SLA",
+   "doc_recall": 0.5,
+   "found": [
+    "contracts/webex_vendor_agreement.md"
+   ],
+   "missed": [
+    "it_kb/webex_login_issue.md"
+   ],
+   "section_hits": [
+    "Support SLA",
+    "Escalation"
+   ],
+   "returned": [
+    "contracts/webex_vendor_agreement.md#Support SLA",
+    "contracts/webex_vendor_agreement.md#",
+    "it_kb/webex_license_assignment.md#First-line Troubleshooting",
+    "it_kb/webex_license_assignment.md#Escalation",
+    "contracts/figma_design_license.md#Support SLA"
+   ],
+   "passed": true
+  },
+  {
+   "case_id": "SIMPLE_006",
+   "query": "contractor GitHub access",
+   "doc_recall": 1.0,
+   "found": [
+    "it_kb/github_access_for_contractors.md",
+    "policies/security_and_mfa_policy.md",
+    "contracts/github_enterprise_license.md"
+   ],
+   "missed": [],
+   "section_hits": [
+    "First-line Troubleshooting",
+    "Contractor Access Clause"
+   ],
+   "returned": [
+    "it_kb/github_access_for_contractors.md#First-line Troubleshooting",
+    "employment/contractor_access_addendum.md#",
+    "policies/security_and_mfa_policy.md#Contractor access",
+    "it_kb/github_access_for_contractors.md#",
+    "contracts/github_enterprise_license.md#Contractor Access Clause"
+   ],
+   "passed": true
+  },
+  {
+   "case_id": "WF_WEBEX_001",
+   "query": "Webex access no license seat limit",
+   "doc_recall": 0.6,
+   "found": [
+    "contracts/webex_vendor_agreement.md",
+    "it_kb/webex_license_assignment.md",
+    "internal_memos/webex_license_cleanup_memo.md"
+   ],
+   "missed": [
+    "it_kb/webex_login_issue.md",
+    "policies/access_management_policy.md"
+   ],
+   "section_hits": [
+    "Webex Seat Limit Exception"
+   ],
+   "returned": [
+    "it_kb/webex_license_assignment.md#First-line Troubleshooting",
+    "contracts/webex_vendor_agreement.md#Webex Seat Limit Exception",
+    "handbook/our-internal-systems.md#Access Requests",
+    "employment/rachel_stein_customer_success_access_profile.md#Current Issue",
+    "internal_memos/webex_license_cleanup_memo.md#"
+   ],
+   "passed": true
+  },
+  {
+   "case_id": "WF_ONBOARD_001",
+   "query": "Maya Cohen onboarding equipment systems",
+   "doc_recall": 0.4,
+   "found": [
+    "employment/maya_cohen_offer_letter.md",
+    "employment/maya_cohen_onboarding_summary.md"
+   ],
+   "missed": [
+    "policies/onboarding_policy.md",
+    "policies/equipment_policy.md",
+    "it_kb/laptop_provisioning.md"
+   ],
+   "section_hits": [],
+   "returned": [
+    "employment/maya_cohen_onboarding_summary.md#",
+    "employment/maya_cohen_offer_letter.md#",
+    "employment/sara_cohen_hr_onboarding_delegation.md#Delegated Responsibilities",
+    "employment/equipment_responsibility_form.md#",
+    "employment/sara_cohen_hr_onboarding_delegation.md#"
+   ],
+   "passed": false
+  }
+ ]
+}

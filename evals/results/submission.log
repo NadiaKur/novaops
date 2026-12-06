@@ -1,0 +1,30 @@
+27 turns (maya, webex), as_of 2026-07-01
+  M-I-01     completed   policy_question->evidence  tools=search_documents  trace=0fb462ce124713347b8fb6f2320f4b99
+  M-I-02     completed   policy_question->evidence  tools=search_documents,get_document  trace=3ccac58094166ad3aeec3f32dd33285a
+  M-I-03     completed   employee_lookup->evidence  tools=get_employee,search_documents  trace=e2a4c8de9d20d9c580b96dd3a2976460
+  M-S-01 t1  completed   employee_lookup->evidence  tools=get_employee  trace=f8aef0d0f7fa7ed085f4cd775f156c39
+  M-S-01 t2  completed   onboarding_status->evidence  tools=get_employee,list_onboarding_tasks  trace=4ae03ad577566c740729b3a90fa47886
+  M-S-01 t3  completed   onboarding_status->evidence  tools=-  trace=e402780f6f373622a6c4eb0cd371c455
+  M-S-01 t4  completed   ticket_status->operations  tools=get_employee,list_employee_tickets  trace=d9b8cf30e5f476f91f3fa847270a60c5
+  M-S-01 t5  completed   equipment_request->evidence  tools=check_asset_inventory  trace=ec4e43f6d3813e936a972cb08a6aacaa
+  M-S-01 t6  completed   equipment_request->evidence  tools=check_asset_inventory,check_asset_inventory  trace=e87e31e2afd73fb52deab90e46b43fcb
+  M-S-01 t7  completed   onboarding_status->evidence  tools=-  trace=155b2c273d11188faf771283022ff09f
+  M-S-01 t8  completed   subscription_review->operations  tools=check_software_subscription  trace=7d62dfa8544cecaa7475edfd9b219ada
+  M-S-01 t9  completed   policy_question->evidence  tools=-  trace=246cb38a4e49abe386c6ffe1c84a75c8
+  M-S-01 t10 pending     access_request->operations  tools=-  trace=cb1dbd6257a2252e18a0979eacf10161
+  M-S-01 t11 completed   onboarding_status->evidence  tools=list_onboarding_tasks  trace=c4f231cb5649f5ae69f3c7b1f8deb304
+  M-S-01 t12 completed   onboarding_status->evidence  tools=-  trace=ddac588b3eaddab7bd6f7a442a9b9a35
+  M-S-02 t1  completed   policy_question->evidence  tools=search_documents,get_document,get_document  trace=1b37749122925d1ee7660c3e4daefcb5
+  M-S-02 t2  completed   onboarding_status->evidence  tools=-  trace=33a1f5a2686c75cbae50a9459b397bec
+  M-S-02 t3  blocked     access_request->operations  tools=get_employee,find_access_requests,list_employee_tickets,check_software_subscription  trace=527089d6eb6db067ab019312f550ecbb
+  M-S-02 t4  completed   policy_question->evidence  tools=search_documents  trace=90f7cb1f0bcf453d6c05f555273bf2f0
+  M-S-02 t5  completed   onboarding_status->evidence  tools=list_onboarding_tasks  trace=57f54ec62adb9ae83de4cdf6ed657725
+  W-I-01     completed   ticket_status->operations  tools=list_employee_tickets  trace=7aae056dc327d922970eaf4973e75e89
+  W-I-02     completed   employee_lookup->evidence  tools=team_system_access  trace=5458ed65bde59b80bc5a859e992dc960
+  W-I-03     blocked     access_request->operations  tools=get_employee,check_software_subscription,find_access_requests,list_employee_tickets  trace=df200bf66cf2ce3b2fac1979e01a313c
+  W-S-01 t1  completed   access_request->operations  tools=-  trace=1bb0b9bb0f1b62bd13acf88b53ec3e39
+  W-S-01 t2  completed   employee_lookup->evidence  tools=get_employee  trace=136ade152ee4140bf51e86e7007974e8
+  W-S-01 t3  completed   other->evidence  tools=-  trace=78bc6d0530d595b5d9fb189a02fc17c1
+  W-S-01 t4  pending     access_request->operations  tools=find_access_requests,check_software_subscription,get_employee,get_employee,list_employee_tickets,list_onboarding_tasks  trace=901ad6b5820a5fcca246ab793658c0fe
+
+27 turns run, 27 trace ids written to SUBMISSION.md, 0 without a trace id, 0 failed

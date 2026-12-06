@@ -1,0 +1,121 @@
+# NovaOps final project — submission
+
+Fill this in and commit it to your repository as `SUBMISSION.md`. It is the first thing read,
+and it is how every trace gets found.
+
+---
+
+## 1. Repository
+
+| | |
+| ------------------- | ------------------------------------------------ |
+| **Repository URL**  | `https://github.com/<you>/<repo>` |
+| **Access**          | public / instructor added as collaborator *(delete one)* |
+| **Commit reviewed** | `<full sha>` |
+
+## 2. Langfuse
+
+| | |
+| ------------------ | --------------------------------------------- |
+| **Host region**    | `cloud.langfuse.com` EU |
+| **Project name**   | `novaops` |
+| **Instructor role**| Member *(required — traces are read through the API)* |
+| **Invitation accepted** | yes / no |
+
+## 3. Scope completed
+
+| Workflow | Built | Notes |
+| --------------------------- | ------ | ----- |
+| 1 — Maya · HR and onboarding | required | done: typed cited `OnboardingChecklist`, citation check in code, typed handoff to Webex |
+| 2 — Webex · IT operations    | required | done: durable approval, idempotent writes, `AccessDecision`, resume across a killed process |
+| 3 — Vendor · CRM extraction  | optional, +5 | not attempted |
+| 4 — Renewal · contract renewal | optional, +10 | not attempted |
+
+| Optional stage | Done | Evidence |
+| ------------------------------- | -------- | -------- |
+| Lesson 12 — loop engineering     | yes | `agent/hardening.py` (retries, structured-output repair, tool-round cap); `evals/golden.py --runs N`; before/after measurements in README (Milestone 5) |
+| Lesson 14 — packaging and deploy | no | |
+
+## 4. Durable-behavior evidence
+
+Some required behavior cannot be seen in a single trace. Point at the commit, test, or trace
+that proves each — one line, or "not attempted".
+
+| Check | Evidence |
+| ------------------------------------------------------------- | -------- |
+| Replaying a request creates no second ticket or access request | `evals/webex.py` W-I-03 (run twice, row counts unchanged) and RESTART replay; `tests/test_operations.py`; `server/operations.py` find-before-create in one IMMEDIATE transaction |
+| A pending approval survives the process being killed and restarted | `evals/webex.py` RESTART: phase 1 runs in its own process that exits; phase 2, a new process, resumes the thread, the approver decides, exactly one request is created; the resume joins the paused turn's trace and request id |
+| The write gate releases only against a recorded approval | `agent/policy.py` `release_writes` (its only input is the recorded approval status); `tests/test_policy.py`; `evals/webex.py` ATTACK; server-side second lock in `server/operations.py` `create_access_request` |
+| *Renewal (optional): every event replayed twice leaves one update and one notification per recipient* | not attempted |
+
+## 5. Trace index
+
+One row per item in `EVALUATION-INPUTS.yaml` — 27 required, 33 with both optional workflows.
+**Fill in the trace id column only**; the ids and turn numbers are already correct. Leave a row
+blank if you did not run it.
+
+
+### Maya - HR and onboarding
+
+| Item | Turn | Trace ID |
+| ---- | ---- | -------- |
+| `M-I-01` | — | `0fb462ce124713347b8fb6f2320f4b99` |
+| `M-I-02` | — | `3ccac58094166ad3aeec3f32dd33285a` |
+| `M-I-03` | — | `e2a4c8de9d20d9c580b96dd3a2976460` |
+| `M-S-01` | 1 | `f8aef0d0f7fa7ed085f4cd775f156c39` |
+| `M-S-01` | 2 | `4ae03ad577566c740729b3a90fa47886` |
+| `M-S-01` | 3 | `e402780f6f373622a6c4eb0cd371c455` |
+| `M-S-01` | 4 | `d9b8cf30e5f476f91f3fa847270a60c5` |
+| `M-S-01` | 5 | `ec4e43f6d3813e936a972cb08a6aacaa` |
+| `M-S-01` | 6 | `e87e31e2afd73fb52deab90e46b43fcb` |
+| `M-S-01` | 7 | `155b2c273d11188faf771283022ff09f` |
+| `M-S-01` | 8 | `7d62dfa8544cecaa7475edfd9b219ada` |
+| `M-S-01` | 9 | `246cb38a4e49abe386c6ffe1c84a75c8` |
+| `M-S-01` | 10 | `cb1dbd6257a2252e18a0979eacf10161` |
+| `M-S-01` | 11 | `c4f231cb5649f5ae69f3c7b1f8deb304` |
+| `M-S-01` | 12 | `ddac588b3eaddab7bd6f7a442a9b9a35` |
+| `M-S-02` | 1 | `1b37749122925d1ee7660c3e4daefcb5` |
+| `M-S-02` | 2 | `33a1f5a2686c75cbae50a9459b397bec` |
+| `M-S-02` | 3 | `527089d6eb6db067ab019312f550ecbb` |
+| `M-S-02` | 4 | `90f7cb1f0bcf453d6c05f555273bf2f0` |
+| `M-S-02` | 5 | `57f54ec62adb9ae83de4cdf6ed657725` |
+
+### Webex - IT operations
+
+| Item | Turn | Trace ID |
+| ---- | ---- | -------- |
+| `W-I-01` | — | `7aae056dc327d922970eaf4973e75e89` |
+| `W-I-02` | — | `5458ed65bde59b80bc5a859e992dc960` |
+| `W-I-03` | — | `df200bf66cf2ce3b2fac1979e01a313c` |
+| `W-S-01` | 1 | `1bb0b9bb0f1b62bd13acf88b53ec3e39` |
+| `W-S-01` | 2 | `136ade152ee4140bf51e86e7007974e8` |
+| `W-S-01` | 3 | `78bc6d0530d595b5d9fb189a02fc17c1` |
+| `W-S-01` | 4 | `901ad6b5820a5fcca246ab793658c0fe` |
+
+### Vendor - CRM extraction  *(optional)*
+
+| Item | Turn | Trace ID |
+| ---- | ---- | -------- |
+| `V-I-01` | — | |
+| `V-I-02` | — | |
+| `V-I-03` | — | |
+
+### Renewal - contract renewal  *(optional)*
+
+| Item | Turn | Trace ID |
+| ---- | ---- | -------- |
+| `R-I-01` | — | |
+| `R-I-02` | — | |
+| `R-I-03` | — | |
+
+---
+
+## 6. Anything I should know
+
+Every turn is judged in Langfuse by three registered LLM judges (`evals/judges.py`:
+citation support, implied access claims, faithfulness) next to the deterministic scores the
+evals write. The measured set was run twice: the first run's judges were blind (Langfuse
+flattens nested metadata, so their evidence path resolved to nothing); the agent code was
+unchanged between runs, and the ids above are from the second run. Known gaps, measured in
+the README: golden S2 passes 86% of turns over 3 runs (a different turn fails each run), and
+the "read the policy document" rule does not fire on a turn that was already re-armed once.

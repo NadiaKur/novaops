@@ -6,6 +6,11 @@ shows what a turn returned: the answer, its citations (verified or not), the sta
 intent -> scope, the tools that ran, a checklist or handoff when there is one, and a
 link to the Langfuse trace.
 
+A second view, "Vendor intake", runs Workflow 3 (vendor/): paste or pick a source, the
+extractor returns a validated record, a person fills any missing required field, approves,
+and the record is saved to `vendor_records`; saved records can be deleted. The extractor
+does not use the agent; it is reached from this page only because the page is convenient.
+
 Choosing a persona stands in for logging in. The caller id and group are application
 input passed to `run_turn`, exactly as an authenticated session would pass them; the
 model never sees a way to change them.
@@ -15,7 +20,10 @@ model never sees a way to change them.
 """
 
 import asyncio
+import base64
+import binascii
 import contextlib
+import uuid
 import subprocess
 import sys
 import threading
@@ -32,6 +40,14 @@ from starlette.routing import Route
 import config
 from agent.runtime import AgentRuntime, new_thread_id
 from agent.tools import ToolProvider, ToolRefused
+from vendor import documents as vendor_documents
+from vendor import store as vendor_store
+from vendor.extractor import SOURCE_TYPES, VendorExtractionError, complete, record_fields
+from vendor.traced import SUPPLIED, extract_many_traced, extract_traced
+from datetime import date
+
+from renewal import workflow as renewal_workflow
+from renewal.adapters import MockNotifications, MockProvider
 
 STATIC = Path(__file__).resolve().parent / "static"
 
@@ -114,6 +130,171 @@ async def decide(request: Request) -> JSONResponse:
     return JSONResponse({"recorded": recorded, "resumed": [r.model_dump() for r in resumed]})
 
 
+# --- Vendor intake (Workflow 3) --------------------------------------------------------
+# The extraction stays on the server as a draft; the browser can only add values for the
+# fields the draft reports missing, so what gets approved is the extractor's output plus
+# what a person typed, nothing else. Drafts live in memory: an unapproved draft is gone
+# after a restart, an approved record is in the database.
+
+drafts: dict[str, dict] = {}
+
+
+def _draft_view(draft_id: str) -> dict:
+    d = drafts[draft_id]
+    fields = record_fields()
+    return {"draft_id": draft_id, "result": d["result"], "human_filled": d["filled"],
+            "trace_url": d["trace_url"],
+            "required": [n for n, p in fields.items() if p.get("x-crm-required")],
+            "enums": {n: [v for v in p["enum"] if v] for n, p in fields.items() if "enum" in p}}
+
+
+async def vendor_samples(_: Request) -> JSONResponse:
+    return JSONResponse({"samples": [
+        {"source_id": sid, "source_type": stype, "name": stem.replace("_", " "),
+         "document": (config.VENDOR_DIR / "sources" / f"{stem}.md").read_text(encoding="utf-8")}
+        for stem, (sid, stype) in SUPPLIED.items()]})
+
+
+async def vendor_attach(request: Request) -> JSONResponse:
+    """Attached files (base64 in JSON) -> one combined source text, shown to the person
+    before extraction. Several files are treated as one source for the same vendor."""
+    body = await request.json()
+    try:
+        files = [(str(f["name"]), base64.b64decode(f["data"], validate=True)) for f in body.get("files") or []]
+        text, info = await asyncio.to_thread(vendor_documents.combine, files)
+    except (KeyError, TypeError, binascii.Error):
+        return JSONResponse({"error": "bad upload"}, status_code=400)
+    except vendor_documents.DocumentRejected as exc:
+        return JSONResponse({"error": str(exc)}, status_code=422)
+    names = " + ".join(i["name"] for i in info)
+    return JSONResponse({"text": text, "files": [{k: i[k] for k in ("name", "chars", "source_type")} for i in info],
+                         "documents": [{"name": i["name"], "text": i["text"], "source_type": i["source_type"]}
+                                       for i in info],
+                         "source_id": ("files: " + names)[:120]})
+
+
+async def vendor_extract(request: Request) -> JSONResponse:
+    body = await request.json()
+    document = (body.get("document") or "").strip()
+    source_type = body.get("source_type")
+    docs = body.get("documents") or []
+    if (not document and not docs) or source_type not in SOURCE_TYPES:
+        return JSONResponse({"error": "a document and a source type are required"}, status_code=400)
+    source_id = (body.get("source_id") or "").strip() or f"UI-{uuid.uuid4().hex[:6]}"
+    try:
+        if docs:
+            # Attached files, unedited: one model call per file, merged in code
+            # (vendor.extractor.merge decides agreements and conflicts).
+            files = [(str(d["name"]), str(d["text"]),
+                      d.get("source_type") if d.get("source_type") in SOURCE_TYPES else source_type)
+                     for d in docs]
+            result, trace_id = await asyncio.to_thread(extract_many_traced, files, source_id, ["ui"])
+        else:
+            result, trace_id = await asyncio.to_thread(extract_traced, document, source_id, source_type, ["ui"])
+    except VendorExtractionError as exc:
+        return JSONResponse({"error": f"extraction failed validation: {exc}"}, status_code=422)
+    draft_id = uuid.uuid4().hex[:12]
+    try:
+        trace_url = runtime.langfuse.get_trace_url(trace_id=trace_id)
+    except Exception:
+        trace_url = None
+    drafts[draft_id] = {"result": result, "filled": [], "trace_url": trace_url}
+    return JSONResponse(_draft_view(draft_id))
+
+
+async def vendor_complete(request: Request) -> JSONResponse:
+    body = await request.json()
+    draft_id = body.get("draft_id")
+    if draft_id not in drafts:
+        return JSONResponse({"error": "unknown or expired draft; extract again"}, status_code=404)
+    try:
+        new, filled = complete(drafts[draft_id]["result"], body.get("values") or {})
+    except (ValueError, VendorExtractionError) as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    drafts[draft_id]["result"] = new
+    drafts[draft_id]["filled"] += [f for f in filled if f not in drafts[draft_id]["filled"]]
+    return JSONResponse(_draft_view(draft_id))
+
+
+async def vendor_approve(request: Request) -> JSONResponse:
+    body = await request.json()
+    who = _persona(body.get("caller_id"))
+    draft_id = body.get("draft_id")
+    if not who:
+        return JSONResponse({"error": "unknown persona"}, status_code=400)
+    if draft_id not in drafts:
+        return JSONResponse({"error": "unknown or expired draft; extract again"}, status_code=404)
+    try:
+        saved = vendor_store.save(drafts[draft_id]["result"], who[0], drafts[draft_id]["filled"])
+    except vendor_store.StoreRefused as exc:
+        return JSONResponse({"error": str(exc)}, status_code=409)
+    drafts.pop(draft_id, None)
+    return JSONResponse({"saved": saved})
+
+
+async def vendor_records(_: Request) -> JSONResponse:
+    return JSONResponse({"records": vendor_store.records()})
+
+
+async def vendor_delete(request: Request) -> JSONResponse:
+    who = _persona(request.query_params.get("caller_id"))
+    if not who:
+        return JSONResponse({"error": "unknown persona"}, status_code=400)
+    try:
+        return JSONResponse(vendor_store.delete(request.path_params["record_id"], who[0]))
+    except vendor_store.StoreRefused as exc:
+        return JSONResponse({"error": str(exc)}, status_code=404)
+
+
+# ---------------- Renewal (Workflow 4) ----------------
+# Each action opens a RenewalWorkflow for that one call and closes it, exactly as the CLI's
+# separate processes do: the run lives in the checkpointer and the database, not in the UI.
+# One lock: two clicks must not advance the same paused graph concurrently.
+_renewal_lock = threading.Lock()
+
+
+def _renewal(fn):
+    with _renewal_lock, renewal_workflow.RenewalWorkflow() as wf:
+        return fn(wf)
+
+
+def _renewal_state() -> dict:
+    snap = _renewal(lambda wf: wf.status())
+    snap["inbound_events"] = MockNotifications.events()
+    snap["fixtures"] = [e["fixture_id"] for e in MockProvider.manifest()]
+    return snap
+
+
+async def renewal_state(_: Request) -> JSONResponse:
+    return JSONResponse(await asyncio.to_thread(_renewal_state))
+
+
+async def renewal_action(request: Request) -> JSONResponse:
+    action = request.path_params["action"]
+    body = await request.json()
+    try:
+        if action == "schedule":
+            as_of = date.fromisoformat(str(body.get("as_of")))
+            out = await asyncio.to_thread(_renewal, lambda wf: wf.schedule(as_of))
+        elif action == "event":
+            out = await asyncio.to_thread(_renewal, lambda wf: wf.event(str(body.get("event_id"))))
+        elif action == "reply":
+            seed = body.get("seed")
+            out = await asyncio.to_thread(_renewal, lambda wf: wf.reply(
+                fixture_id=body.get("fixture_id") or None, seed=int(seed) if seed not in (None, "") else None))
+        elif action == "reset":
+            def do_reset():
+                with _renewal_lock:
+                    renewal_workflow.reset()
+                return {"reset": True}
+            out = await asyncio.to_thread(do_reset)
+        else:
+            return JSONResponse({"error": f"unknown action {action}"}, status_code=404)
+    except (KeyError, ValueError) as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    return JSONResponse({"result": out, "state": await asyncio.to_thread(_renewal_state)})
+
+
 app = Starlette(routes=[
     Route("/", index),
     Route("/api/personas", personas),
@@ -121,6 +302,15 @@ app = Starlette(routes=[
     Route("/api/turn", turn, methods=["POST"]),
     Route("/api/approvals", approvals),
     Route("/api/approvals/{approval_id}", decide, methods=["POST"]),
+    Route("/api/vendor/samples", vendor_samples),
+    Route("/api/vendor/attach", vendor_attach, methods=["POST"]),
+    Route("/api/vendor/extract", vendor_extract, methods=["POST"]),
+    Route("/api/vendor/complete", vendor_complete, methods=["POST"]),
+    Route("/api/vendor/approve", vendor_approve, methods=["POST"]),
+    Route("/api/vendor/records", vendor_records),
+    Route("/api/vendor/records/{record_id}", vendor_delete, methods=["DELETE"]),
+    Route("/api/renewal/state", renewal_state),
+    Route("/api/renewal/{action}", renewal_action, methods=["POST"]),
 ], lifespan=lifespan)
 
 

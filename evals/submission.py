@@ -1,7 +1,7 @@
 """Run the measured set (EVALUATION-INPUTS.yaml) once and record the traces (§13, §14).
 
     python -m evals.submission --dry-run     # list what would run, no model calls
-    python -m evals.submission               # run workflows 1 and 2 (27 traces)
+    python -m evals.submission               # run workflows 1 and 2 (27 traces), plus 3 (Vendor, 3 traces)
 
 How it runs, per the spec (§13) and the file's own `_readme`:
   - `inputs` are one-shot: each starts a NEW thread;
@@ -34,15 +34,21 @@ from server import db
 
 RESULTS = Path(__file__).resolve().parent / "results"
 SUBMISSION = config.ROOT / "SUBMISSION.md"
-REQUIRED = ("maya", "webex")       # workflows 3 and 4 are optional and not built
+WORKFLOWS = ("maya", "webex", "vendor")   # 1 and 2 required, 3 optional; 4 (Renewal): evals/renewal.py
 
 
-def plan() -> list[dict]:
-    """Every turn to run, in order: [{item, turn, thread_key, caller, message}]."""
+def plan(only: tuple[str, ...] = WORKFLOWS) -> list[dict]:
+    """Every turn to run, in order: [{workflow, item, turn, caller, message}]. Vendor items
+    carry the inline `document` and `source_name` instead of a caller and a message."""
     data = yaml.safe_load(config.EVAL_INPUTS_PATH.read_text(encoding="utf-8"))
     steps = []
     for wf in data["workflows"]:
-        if wf["id"] not in REQUIRED:
+        if wf["id"] not in only:
+            continue
+        if wf["id"] == "vendor":
+            steps += [{"workflow": "vendor", "item": item["id"], "turn": None, "caller": None,
+                       "message": item["document"], "source_name": item["source_name"]}
+                      for item in wf.get("inputs") or []]
             continue
         for item in wf.get("inputs") or []:
             steps.append({"workflow": wf["id"], "item": item["id"], "turn": None,
@@ -66,8 +72,25 @@ def fill_submission(rows: list[dict]) -> int:
     return filled
 
 
+def run_vendor(steps: list[dict]) -> list[dict]:
+    """Workflow 3 does not go through the agent (§10): one traced extraction per source."""
+    from vendor.traced import SUPPLIED, extract_traced
+    rows = []
+    for step in steps:
+        _, source_type = SUPPLIED[step["source_name"]]
+        result, trace_id = extract_traced(step["message"], step["item"], source_type, tags=["submission"])
+        missing = result["missing_required_fields"]
+        print(f"  {step['item']:<10} {len(missing)} missing required {missing}  trace={trace_id}")
+        rows.append({"workflow": "vendor", "item": step["item"], "turn": None, "caller": None,
+                     "trace_id": trace_id, "status": "completed", "result": result,
+                     "claims_access_granted": False, "unverified_citations": [], "error": None})
+    return rows
+
+
 async def run(steps: list[dict]) -> list[dict]:
     rows, threads = [], {}
+    if not steps:
+        return rows
     async with AgentRuntime() as rt:
         for step in steps:
             key = step["item"]
@@ -93,16 +116,21 @@ async def run(steps: list[dict]) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--only", nargs="+", choices=WORKFLOWS, default=list(WORKFLOWS),
+                        help="run only these workflows (e.g. --only vendor)")
     args = parser.parse_args()
-    steps = plan()
-    print(f"{len(steps)} turns ({', '.join(REQUIRED)}), as_of {config.AS_OF}")
+    steps = plan(tuple(args.only))
+    print(f"{len(steps)} turns ({', '.join(args.only)}), as_of {config.AS_OF}")
     if args.dry_run:
         for s in steps:
             print(f"  {s['item']:<7} {s['turn'] or '—':>2}  {s['caller']}  {s['message'][:70]!r}")
         return 0
-    rows = asyncio.run(run(steps))
+    agent_steps = [s for s in steps if s["workflow"] != "vendor"]
+    rows = asyncio.run(run(agent_steps)) + run_vendor([s for s in steps if s["workflow"] == "vendor"])
     RESULTS.mkdir(exist_ok=True)
-    (RESULTS / "submission.json").write_text(json.dumps({
+    out = RESULTS / ("submission.json" if set(args.only) == set(WORKFLOWS) or agent_steps
+                     else f"submission-{'-'.join(args.only)}.json")
+    out.write_text(json.dumps({
         "ran_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "as_of": config.AS_OF.isoformat(), "rows": rows}, indent=1), encoding="utf-8")
     missing = [r for r in rows if not r["trace_id"]]

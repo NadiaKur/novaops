@@ -170,6 +170,12 @@ python -m evals.golden --runs 3 S2-onboarding-maya   # Milestone 5: repeated run
 python -m evals.retrieval         # golden retrieval_expectations through the server search (no chat model)
 python -m evals.judges --enable   # register the Langfuse LLM judges (needs a Langfuse LLM connection)
 python -m evals.submission        # EVALUATION-INPUTS.yaml, 27 traces; fills SUBMISSION.md
+python -m vendor --all            # Workflow 3: extract the three supplied vendor sources (no agent, no tool server)
+python -m evals.vendor --runs 3   # Workflow 3 eval: 0/1/2 missing, schema, cost/dates, follow-ups, no noise
+python -m evals.submission --only vendor   # the 3 Vendor traces of EVALUATION-INPUTS.yaml
+python -m scripts.make_vendor_samples      # sample PDF / Word / email attachments for the Vendor UI (samples/vendor/)
+python -m renewal schedule --as-of 2026-07-01   # Workflow 4: the scheduled scan; see "Workflow 4" for every step
+python -m evals.renewal --extra --fill-submission   # Workflow 4 eval: R-I-01..03 (+2), each stage its own process, replayed twice
 python -m scripts.chat E001 UG_REGULAR   # interactive, terminal
 python -m ui.app                  # interactive, browser: http://127.0.0.1:8090 (starts the tool server if needed)
 python -m scripts.reset_db        # reseed the database
@@ -342,6 +348,173 @@ records were absent from the evidence when they are present in the trace, which 
 per-result truncation (2,500 characters) in the digest. Both are judge calibration, recorded
 here rather than tuned away against the measured set.
 
+## Workflow 3: Vendor (optional)
+
+A document in, a validated `VendorExtractionResult` out (§10). It is **not** part of the
+agent: no caller, no conversation, no tools, no graph. Its own module, [vendor/](vendor/),
+imports nothing from `agent/` or `server/` (tested: `test_standalone_without_the_agent`),
+so deleting the graph leaves it working.
+
+```
+source text -> ONE converse call, forced submit_vendor_record -> code:
+   normalize (dates YYYY-MM-DD, cost integer USD, enum spelling, yes/no)
+   ground    (names, email, website, phone must appear in the source, else null + conflict)
+   missing   = required fields (schema `x-crm-required`) that are null
+   follow-ups: the model's question per missing field, else a template; none for others
+   validate against the supplied JSON Schema, or raise
+```
+
+**My three decisions** (made against the alternatives, before any code was written):
+
+| # | Decision | Alternative not taken | Why |
+| --- | --- | --- | --- |
+| V1 | Code computes `missing_required_fields` from the record's nulls | the model reports what is missing | the model could fill a field and call it missing in the same answer; computed, the list cannot disagree with the record |
+| V2 | The model proposes follow-up questions in the same call; code keeps one per actually-missing field and fills gaps from a template | template questions only | the model's questions are more specific, and code still decides which fields get one |
+| V3 | Names, email, website and phone must appear in the source verbatim, otherwise null and a `conflicts` entry | trust the prompt's "never guess" | the same rule as everywhere else here: what code can check, code checks |
+
+| Claim | Where |
+| --- | --- |
+| One raw `converse` call per source with a forced tool, no framework | [vendor/extractor.py](vendor/extractor.py): `extract`, `tool_config`; [llm.py](llm.py): `converse` |
+| Required vs. optional comes from the supplied schema, not from a list in code | [vendor/extractor.py](vendor/extractor.py): `required_fields` (`x-crm-required`) |
+| Normalization and grounding in code | [vendor/extractor.py](vendor/extractor.py): `_clean_record`, `normalize_*`, `grounded` |
+| Validated before returning; an invalid result raises | [vendor/extractor.py](vendor/extractor.py): `extract` (`jsonschema` + `FormatChecker`) |
+| One Langfuse trace per source (root span with the outcome, one generation with token usage) | [vendor/traced.py](vendor/traced.py) |
+| Deterministic offline tests (fake model): counts, optional omissions, invented identifiers dropped, schema validity, standalone boundary | [tests/test_vendor.py](tests/test_vendor.py) |
+
+**Evidence.** `evals/vendor.py --runs 3`: **54/54 checks, 3 of 3 runs**. Every run:
+V-I-01 (formal form) 0 missing; V-I-02 (email chain) exactly `payment_terms` (no invented
+"Net 30"); V-I-03 (call transcript) exactly `legal_name` and `security_review_required`;
+cost 28800 / 18600 / 31200 (18600 and 31200 were written in words); ISO dates; one
+follow-up per missing field; none of the marketing, scheduling or anecdotes (logo, award,
+lunch, dashboard colours, marathon, Berlin booth) in any record. Submission traces:
+V-I-01..03 in [SUBMISSION.md](SUBMISSION.md).
+
+**Extension beyond §10: review, approve and save in the UI.** §10 stops at a validated
+record and writes nothing. The UI (`python -m ui.app`, "Vendor intake") adds a human step:
+extract → review → fill the missing required fields → approve → saved; saved records can
+be deleted. Three more decisions of mine:
+
+| # | Decision | Alternative not taken | Why |
+| --- | --- | --- | --- |
+| V4 | Approved records go to a **new** table, `vendor_records`, with every CRM field | insert into the seeded `vendors` table | `vendors` has 5 columns (most fields would be lost) and the agent reads it; a new table leaves Maya and Webex answering exactly as before |
+| V5 | A person fills each missing required field, code normalizes and re-validates, and a record is saved only with **0** missing (enforced in `store.save`, not only by the button); a person can fill only gaps, never overwrite an extracted value | approve only complete sources; or save incomplete records | the person is the authority the source lacked; the model never guesses, and nothing incomplete is stored |
+| V6 | Delete after a confirmation, with an `audit_log` row (who, when) for every save and delete | soft delete; or delete without a trace | removing a record is allowed, removing the evidence that it existed is not |
+
+| Claim | Where |
+| --- | --- |
+| A person can fill only the missing required fields; values are normalized and the result re-validated | [vendor/extractor.py](vendor/extractor.py): `complete` |
+| Save refuses incomplete records and duplicates (same vendor and term); save and delete are audited | [vendor/store.py](vendor/store.py): `save`, `delete`; [tests/test_vendor.py](tests/test_vendor.py) (3 tests) |
+| The extraction stays on the server as a draft; the browser can only add values for the gaps | [ui/app.py](ui/app.py): `drafts`, `vendor_complete`, `vendor_approve` |
+
+**Attachments** (UI: drop or choose files). Two more decisions of mine:
+
+| # | Decision | Alternative not taken | Why |
+| --- | --- | --- | --- |
+| V7 | Accept `.pdf` and `.docx` as well as text formats (`.eml`, `.txt`, `.md`, `.html`); two new dependencies, `pypdf` and `python-docx` | text formats only | vendor paperwork arrives as PDF and Word; a scanned PDF (no text layer) is refused with that reason, never passed on empty |
+| V8 | Several files for the same vendor can be attached together | one file per extraction | the facts are often split (an email thread plus an order form) |
+
+How several files are handled was decided by measurement. First try: join them into one
+source and tell the model "if the files disagree, leave the field empty and report it".
+Given an email saying USD 18,600 and an order form saying USD 20,000, the model **silently
+picked 18,600**. So it is code now: **one model call per file** (each file is a source,
+§10), then `extractor.merge` decides. A field stated alike is kept (the fuller wording of the
+same text wins); stated differently, it is left empty and a conflict names both files, so a
+person decides in the review step (V5). Rerun: the cost conflict is caught, and nothing else.
+That rerun also exposed the model filling `renewal_type: ambiguous` and
+`data_sensitivity: Public` for a two-line order form that mentions neither; those two
+classifications now count only if the source mentions them (`extractor._STATED_BY`).
+`evals/vendor.py --runs 3` after both changes: still **54/54**.
+
+| Claim | Where |
+| --- | --- |
+| Files to text (PDF, Word, email, HTML, text), with reasons for what cannot be read | [vendor/documents.py](vendor/documents.py): `to_text`, `combine`; [tests/test_vendor_documents.py](tests/test_vendor_documents.py) (6 tests) |
+| One call per file, merged in code; disagreement → empty + conflict | [vendor/extractor.py](vendor/extractor.py): `extract_many`, `merge`; [tests/test_vendor.py](tests/test_vendor.py) (4 tests) |
+| Classifications only when the source mentions them | [vendor/extractor.py](vendor/extractor.py): `_STATED_BY`, `grounded` |
+| One trace per extraction, one generation per file | [vendor/traced.py](vendor/traced.py): `extract_many_traced` |
+
+Checked end to end through the UI's API: early approval refused ("payment_terms" missing),
+overwriting a non-missing field refused, after filling `payment_terms` saved as `VR001`
+with `human_filled=[payment_terms]`, deleted by E006, two `audit_log` rows. Reseeding the
+database (`scripts.reset_db`, or any eval, which reseed per §13) empties `vendor_records`.
+
+## Workflow 4: Renewal (optional)
+
+Nobody chats with it (§11). A schedule starts it, it stops to wait for people, inbound events
+restart it, the schedule wakes it again on the effective date, and it survives the process
+dying in between. Its own module, [renewal/](renewal/), shares the database and the documents
+with the agent and nothing else: no classify step, no caller, no MCP.
+
+```
+schedule(as_of) -> scan: every contract in its 90-day window; code computes notice deadline,
+                   urgency, utilization, blocked demand, owner (DB vs contract document)
+                -> model proposes an action per contract (forced submit_recommendation)
+                -> code rules: owner conflict -> escalate; ambiguous terms -> escalate (Finance)
+                -> an expansion with real capacity pressure opens ONE run (RR-WEBEX-2026)
+run (LangGraph, SQLite checkpointer, thread = run id):
+   request_decision -> [interrupt: internal events] -> record_event -> gate (code, from the DB)
+      rejected -> human, nothing to the supplier;  incomplete -> wait;  ready -> send_provider
+   send_provider (every fact from the contract row/document + approved scope, no model)
+      -> [interrupt: provider reply] -> extract (forced tool, supplied JSON Schema) -> check (code)
+      recorded -> agreement row "confirmed, awaiting effective date"; subscription untouched
+      anything else -> human, with every reason and the next responsible party; no write
+   -> [interrupt: effective date] -> schedule(as_of >= term start) -> apply ONCE -> notify blocked requesters
+```
+
+**My four decisions:**
+
+| # | Decision | Alternative not taken | Why |
+| --- | --- | --- | --- |
+| R1 | Control flow is a LangGraph graph paused with `interrupt()` on a SQLite checkpointer; every business fact is an application table | an explicit state machine in tables only | the lesson's mechanism for pausing and resuming; the tables are still what the tests read, so the graph's blob is never the oracle |
+| R2 | The model proposes the recommendation; code overrides to `escalate` on an owner conflict or ambiguous terms, and records both | code decides with fixed rules, the model only explains | §11 says the model recommends; the policy-stated conflicts are what code can check, so code checks them |
+| R3 | A reply is recorded only if it matches the approved scope AND every value it would record appears verbatim in the email (confirmation id, seats, price, dates), plus a check for "not final" wording | match against the approved scope only | the email is untrusted text whose extraction gates a write; a value the model invented is not in the text |
+| R4 | A CLI where every command is its own process, and a Renewal tab in the UI | CLI only | the CLI makes every stage a restart by construction; the tab shows the persisted state |
+
+| Claim | Where |
+| --- | --- |
+| Persistence contract: run, recommendation, internal decision + scope, clearances, processed event ids, reply + extraction, agreement separate from the terms in effect, outbox with delivery status, applied update with audit id | [renewal/store.py](renewal/store.py) (6 tables + `audit_log`) |
+| Review window, notice deadline, urgency, owner conflict, threshold on the INCREMENT (memo, parsed) | [renewal/assess.py](renewal/assess.py): `window`, `facts_for`, `overrule`, `finance_threshold` |
+| Two replaceable ports, mocks write a persistent outbox; unconfirmed delivery is `uncertain` | [renewal/adapters.py](renewal/adapters.py) |
+| Gate: approval with complete scope + AP002 resolved + security review; rejection → human | [renewal/workflow.py](renewal/workflow.py): `preconditions`, `_record_event` |
+| Reply as a proposal; identity from headers; grounding; scope match | [renewal/reply.py](renewal/reply.py): `extract`, `check` |
+| Confirmation is not activation; applied once, `active_seats` untouched; notification without price or access claim | `_assess_reply`, `_apply` (claims the agreement row in the same transaction), `_notify` |
+| Idempotency: event ids, outbox dedupe keys, reply message ids, agreement per run, deterministic audit ids | [renewal/store.py](renewal/store.py); [tests/test_renewal.py](tests/test_renewal.py) |
+| One trace per run across processes (`trace_context` with the id stored on the run row) | `RenewalWorkflow._span` |
+
+**Evidence.**
+- [tests/test_renewal.py](tests/test_renewal.py), 16 offline tests, a new workflow object (new connections, new graph) at every stage. Among them:
+  - nothing goes to the supplier until all three preconditions hold;
+  - a rejection stays pending;
+  - the seat limit is 40 on 07-03 and 07-10 and 50 on 07-21;
+  - every input replayed twice still gives one update and one notification;
+  - each of the four non-final replies goes to a person with no write;
+  - an "eager" fake extractor that calls the conditional reply approved and invents a confirmation id is still refused;
+  - an invented price is refused;
+  - a reply to another run is not matched;
+  - an unconfirmed delivery is `uncertain`.
+- `python -m evals.renewal --extra`, against the real model, runs every stage as its own process, then replays every input on the same database. It passed **62/62 checks** over the 3 measured replies plus rejected and over-ceiling ([evals/results/renewal.json](evals/results/renewal.json)); the checks are Langfuse scores on each run's trace.
+- What the model actually read:
+  - approved → `approved`, RX-WEBEX-2026-8841;
+  - conditional → `conditional`, no confirmation id;
+  - ambiguous → `conditional` (not `ambiguous`). Code stopped it anyway: not approved, no confirmation id, values missing;
+  - over ceiling → `approved` at USD 24,000. The decision is correctly approved, and code refused it on the price alone.
+
+**Not built:** real Slack / email adapters (optional in §11); runs for contracts other than Webex. Every other case is recorded with an owner, a reason and a next action, which is what FR-13 asks.
+
+**Try it.** CLI, each line a separate process:
+
+```bash
+python -m renewal reset
+python -m renewal schedule --as-of 2026-07-01
+python -m renewal event IA-WEBEX-APPROVE-001     # still waiting: finance clearance, security review
+python -m renewal event FC-WEBEX-CLEAR-001 SR-WEBEX-REVIEW-001
+python -m renewal reply --fixture webex_renewal_approved
+python -m renewal schedule --as-of 2026-07-21
+python -m renewal status
+```
+
+The same steps are in the UI's **Renewal** tab. Its Reset button reseeds the whole database,
+saved vendor records included.
+
 ## Milestones
 
 | # | Milestone | Status |
@@ -351,4 +524,6 @@ here rather than tuned away against the measured set.
 | 3 | Maya: typed checklist, citation check, handoff | done |
 | 4 | Webex: approval path, idempotent writes, AccessDecision | done |
 | 5 | Observability and evals | done |
+| 6 | Vendor: standalone CRM extraction (optional) | done |
+| 7 | Renewal: scheduled, paused for people, durable (optional) | done |
 | 10 | Submission | |

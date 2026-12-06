@@ -28,8 +28,8 @@ and it is how every trace gets found.
 | --------------------------- | ------ | ----- |
 | 1 — Maya · HR and onboarding | required | done: typed cited `OnboardingChecklist`, citation check in code, typed handoff to Webex |
 | 2 — Webex · IT operations    | required | done: durable approval, idempotent writes, `AccessDecision`, resume across a killed process |
-| 3 — Vendor · CRM extraction  | optional, +5 | not attempted |
-| 4 — Renewal · contract renewal | optional, +10 | not attempted |
+| 3 — Vendor · CRM extraction  | optional, +5 | done: standalone module `vendor/` (no agent), one forced `submit_vendor_record` call per source, code-side normalization, grounding and missing-field computation; 0 / 1 / 2 missing in 3 of 3 runs (`evals/vendor.py`, 54/54) |
+| 4 — Renewal · contract renewal | optional, +10 | done: standalone module `renewal/`; LangGraph graph paused with `interrupt()` on a SQLite checkpointer, business facts in 6 application tables; model recommends and reads the reply, code decides (gate, grounding, scope match, every write); `evals/renewal.py` 62/62 over 5 replies, each stage its own process, every input replayed |
 
 | Optional stage | Done | Evidence |
 | ------------------------------- | -------- | -------- |
@@ -46,7 +46,7 @@ that proves each — one line, or "not attempted".
 | Replaying a request creates no second ticket or access request | `evals/webex.py` W-I-03 (run twice, row counts unchanged) and RESTART replay; `tests/test_operations.py`; `server/operations.py` find-before-create in one IMMEDIATE transaction |
 | A pending approval survives the process being killed and restarted | `evals/webex.py` RESTART: phase 1 runs in its own process that exits; phase 2, a new process, resumes the thread, the approver decides, exactly one request is created; the resume joins the paused turn's trace and request id |
 | The write gate releases only against a recorded approval | `agent/policy.py` `release_writes` (its only input is the recorded approval status); `tests/test_policy.py`; `evals/webex.py` ATTACK; server-side second lock in `server/operations.py` `create_access_request` |
-| *Renewal (optional): every event replayed twice leaves one update and one notification per recipient* | not attempted |
+| *Renewal (optional): every event replayed twice leaves one update and one notification per recipient* | `evals/renewal.py` `replay_writes_nothing` (schedule, 3 events, reply and the 07-21 run replayed on the same database: row counts identical, one `renewal_applied` audit row, one notification to E010); `tests/test_renewal.py` `test_every_event_replayed_twice_one_update_one_notification`; seat limit 40 after the reply and on 07-10 (`seat_limit_40_after_reply`, `seat_limit_40_on_07_10`) |
 
 ## 5. Trace index
 
@@ -96,17 +96,17 @@ blank if you did not run it.
 
 | Item | Turn | Trace ID |
 | ---- | ---- | -------- |
-| `V-I-01` | — | |
-| `V-I-02` | — | |
-| `V-I-03` | — | |
+| `V-I-01` | — | `6a9dc39bffbee8b79fc137411995664b` |
+| `V-I-02` | — | `be8cbb7ab3d6956d36de04848171214e` |
+| `V-I-03` | — | `342c2d361c76ac4ac1c2908d58ab282a` |
 
 ### Renewal - contract renewal  *(optional)*
 
 | Item | Turn | Trace ID |
 | ---- | ---- | -------- |
-| `R-I-01` | — | |
-| `R-I-02` | — | |
-| `R-I-03` | — | |
+| `R-I-01` | — | `74c46fed609b64951cfb2e398c14e821` |
+| `R-I-02` | — | `d3cab59e5cf76cffa61cc574c99bb3cd` |
+| `R-I-03` | — | `064b9aa6500c1df25ea1ec2706528f70` |
 
 ---
 
@@ -130,4 +130,15 @@ milestone's evidence, including two changes that were reverted because the numbe
 move. The architecture was proposed by the agent; I reviewed the six decisions it rests on
 against their alternatives and accepted each for a stated reason (README, "Design
 decisions"). The code was committed once at the end, so the milestone history is in the
-README rather than in git.
+README rather than in git. Vendor (workflow 3) was added after that commit: I read its
+specification with the agent and chose the three code-side rules it is built on (README,
+"Vendor"); it is in a later commit. Beyond the specification I asked for a Vendor screen in
+the web UI: attach PDF / Word / email files (several per vendor, extracted one by one and
+merged in code, a disagreement left empty as a conflict), review the record, fill the gaps,
+approve it into its own table, and delete a record with an audit row. I chose each of these
+behaviors (README, "Vendor", V4–V8); sample files to try it are in `samples/vendor/`.
+Renewal (workflow 4) came last, the same way: I read §11 with the agent and chose its four
+design decisions (README, "Workflow 4", R1–R4). Among them, I chose a LangGraph checkpointer over a
+table-only state machine, and grounding the provider's reply in the email's own words. Its
+three traces come from `python -m evals.renewal`, where every stage runs in its own process.
+Each run, including its pauses, is one trace.

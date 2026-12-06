@@ -1,0 +1,59 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1026 >>
+stream
+BT
+/F1 11 Tf
+14 TL
+60 760 Td
+(Vendor Intake Form - BrightLedger) Tj
+T* (Submission reference: VI-2026-077   Submitted: 2026-08-12) Tj
+T* () Tj
+T* (Vendor display name: BrightLedger) Tj
+T* (Legal company name: BrightLedger Analytics GmbH) Tj
+T* (Website: https://www.brightledger.example) Tj
+T* (Headquarters: Munich, Germany) Tj
+T* (Primary contact: Lena Vogel) Tj
+T* (Contact email: lena.vogel@brightledger.example) Tj
+T* (Contact phone: +49 89 5550 1234) Tj
+T* () Tj
+T* (Service category: Expense and invoice reconciliation SaaS) Tj
+T* (NovaOps internal owner department: Finance) Tj
+T* (Annual contract cost: USD 24,000) Tj
+T* (Contract start date: January 1, 2027) Tj
+T* (Contract end date: December 31, 2027) Tj
+T* (Renewal type: Manual renewal) Tj
+T* (Data sensitivity: Confidential) Tj
+T* () Tj
+T* (Implementation notes: a four-week onboarding for the Finance team.) Tj
+T* () Tj
+T* (Other: BrightLedger's mascot is an orange fox, and they brought) Tj
+T* (excellent coffee to the demo. Not part of the CRM record.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001319 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1389
+%%EOF

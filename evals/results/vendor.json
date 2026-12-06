@@ -1,0 +1,416 @@
+{
+ "ran_at": "2026-12-06T16:04:54+00:00",
+ "runs": 3,
+ "passed": 54,
+ "total": 54,
+ "rows": [
+  {
+   "run": 1,
+   "source_id": "V-I-01",
+   "trace_id": "53b707a254a754b753b8fa80d3032ded",
+   "checks": {
+    "missing required fields are exactly none": true,
+    "validates against the supplied schema": true,
+    "annual cost is 28800 (integer USD)": true,
+    "term is 2026-10-01 .. 2027-09-30": true,
+    "one follow-up per missing field, none other": true,
+    "no irrelevant detail in the record": true
+   },
+   "result": {
+    "source_id": "V-I-01",
+    "source_type": "formal_document",
+    "record": {
+     "vendor_name": "HelioDesk",
+     "legal_name": "HelioDesk Technologies Ltd.",
+     "primary_contact_name": "Ava Patel",
+     "primary_contact_email": "ava.patel@heliodesk.example",
+     "service_category": "Customer support quality assurance SaaS",
+     "internal_owner_department": "Customer Success",
+     "annual_cost_usd": 28800,
+     "contract_start_date": "2026-10-01",
+     "contract_end_date": "2027-09-30",
+     "renewal_type": "manual",
+     "payment_terms": "Net 30 days from invoice",
+     "data_sensitivity": "Confidential",
+     "security_review_required": true,
+     "website": "https://www.heliodesk.example",
+     "contact_phone": "+44 20 7946 0281",
+     "headquarters": "London, United Kingdom",
+     "implementation_notes": "The proposed pilot covers twenty SupportDesk agents. HelioDesk expects a two-week configuration period before the contract start date."
+    },
+    "missing_required_fields": [],
+    "conflicts": [],
+    "follow_up_questions": []
+   }
+  },
+  {
+   "run": 1,
+   "source_id": "V-I-02",
+   "trace_id": "9bccf39289ec4ee6d9e6d68077682d09",
+   "checks": {
+    "missing required fields are exactly ['payment_terms']": true,
+    "validates against the supplied schema": true,
+    "annual cost is 18600 (integer USD)": true,
+    "term is 2026-11-15 .. 2027-11-14": true,
+    "one follow-up per missing field, none other": true,
+    "no irrelevant detail in the record": true
+   },
+   "result": {
+    "source_id": "V-I-02",
+    "source_type": "email_chain",
+    "record": {
+     "vendor_name": "RoutePilot",
+     "legal_name": "RoutePilot Systems Inc.",
+     "primary_contact_name": "Miguel Santos",
+     "primary_contact_email": "miguel.santos@routepilot.example",
+     "service_category": "SaaS spend and renewal analytics platform",
+     "internal_owner_department": "Finance",
+     "annual_cost_usd": 18600,
+     "contract_start_date": "2026-11-15",
+     "contract_end_date": "2027-11-14",
+     "renewal_type": "automatic",
+     "payment_terms": null,
+     "data_sensitivity": "Internal",
+     "security_review_required": false,
+     "website": null,
+     "contact_phone": null,
+     "headquarters": null,
+     "implementation_notes": null
+    },
+    "missing_required_fields": [
+     "payment_terms"
+    ],
+    "conflicts": [],
+    "follow_up_questions": [
+     {
+      "field": "payment_terms",
+      "question": "What are the invoice payment terms for this agreement?"
+     }
+    ]
+   }
+  },
+  {
+   "run": 1,
+   "source_id": "V-I-03",
+   "trace_id": "4e623e65fe8a4109331eaa13794cbebc",
+   "checks": {
+    "missing required fields are exactly ['legal_name', 'security_review_required']": true,
+    "validates against the supplied schema": true,
+    "annual cost is 31200 (integer USD)": true,
+    "term is 2026-12-01 .. 2027-11-30": true,
+    "one follow-up per missing field, none other": true,
+    "no irrelevant detail in the record": true
+   },
+   "result": {
+    "source_id": "V-I-03",
+    "source_type": "call_transcript",
+    "record": {
+     "vendor_name": "CipherNest",
+     "legal_name": null,
+     "primary_contact_name": "Nora Fischer",
+     "primary_contact_email": "nora.fischer@ciphernest.example",
+     "service_category": "Secure managed file-transfer software",
+     "internal_owner_department": "IT",
+     "annual_cost_usd": 31200,
+     "contract_start_date": "2026-12-01",
+     "contract_end_date": "2027-11-30",
+     "renewal_type": "manual",
+     "payment_terms": "Net 45 days",
+     "data_sensitivity": "Restricted",
+     "security_review_required": null,
+     "website": null,
+     "contact_phone": "+49 30 5557 0184",
+     "headquarters": null,
+     "implementation_notes": "three-week technical setup"
+    },
+    "missing_required_fields": [
+     "legal_name",
+     "security_review_required"
+    ],
+    "conflicts": [],
+    "follow_up_questions": [
+     {
+      "field": "legal_name",
+      "question": "Please provide the registered legal company name for CipherNest for the contract."
+     },
+     {
+      "field": "security_review_required",
+      "question": "Has NovaOps decided whether a security review is required for CipherNest?"
+     }
+    ]
+   }
+  },
+  {
+   "run": 2,
+   "source_id": "V-I-01",
+   "trace_id": "30d3559272270790ce9db15360692a05",
+   "checks": {
+    "missing required fields are exactly none": true,
+    "validates against the supplied schema": true,
+    "annual cost is 28800 (integer USD)": true,
+    "term is 2026-10-01 .. 2027-09-30": true,
+    "one follow-up per missing field, none other": true,
+    "no irrelevant detail in the record": true
+   },
+   "result": {
+    "source_id": "V-I-01",
+    "source_type": "formal_document",
+    "record": {
+     "vendor_name": "HelioDesk",
+     "legal_name": "HelioDesk Technologies Ltd.",
+     "primary_contact_name": "Ava Patel",
+     "primary_contact_email": "ava.patel@heliodesk.example",
+     "service_category": "Customer support quality assurance SaaS",
+     "internal_owner_department": "Customer Success",
+     "annual_cost_usd": 28800,
+     "contract_start_date": "2026-10-01",
+     "contract_end_date": "2027-09-30",
+     "renewal_type": "manual",
+     "payment_terms": "Net 30 days from invoice",
+     "data_sensitivity": "Confidential",
+     "security_review_required": true,
+     "website": "https://www.heliodesk.example",
+     "contact_phone": "+44 20 7946 0281",
+     "headquarters": "London, United Kingdom",
+     "implementation_notes": "The proposed pilot covers twenty SupportDesk agents. HelioDesk expects a two-week configuration period before the contract start date."
+    },
+    "missing_required_fields": [],
+    "conflicts": [],
+    "follow_up_questions": []
+   }
+  },
+  {
+   "run": 2,
+   "source_id": "V-I-02",
+   "trace_id": "63d550770da547e6ae03bcd67d15d75b",
+   "checks": {
+    "missing required fields are exactly ['payment_terms']": true,
+    "validates against the supplied schema": true,
+    "annual cost is 18600 (integer USD)": true,
+    "term is 2026-11-15 .. 2027-11-14": true,
+    "one follow-up per missing field, none other": true,
+    "no irrelevant detail in the record": true
+   },
+   "result": {
+    "source_id": "V-I-02",
+    "source_type": "email_chain",
+    "record": {
+     "vendor_name": "RoutePilot",
+     "legal_name": "RoutePilot Systems Inc.",
+     "primary_contact_name": "Miguel Santos",
+     "primary_contact_email": "miguel.santos@routepilot.example",
+     "service_category": "SaaS spend and renewal analytics platform",
+     "internal_owner_department": "Finance",
+     "annual_cost_usd": 18600,
+     "contract_start_date": "2026-11-15",
+     "contract_end_date": "2027-11-14",
+     "renewal_type": "automatic",
+     "payment_terms": null,
+     "data_sensitivity": "Internal",
+     "security_review_required": false,
+     "website": null,
+     "contact_phone": null,
+     "headquarters": null,
+     "implementation_notes": null
+    },
+    "missing_required_fields": [
+     "payment_terms"
+    ],
+    "conflicts": [],
+    "follow_up_questions": [
+     {
+      "field": "payment_terms",
+      "question": "What are the invoice payment terms for the RoutePilot contract?"
+     }
+    ]
+   }
+  },
+  {
+   "run": 2,
+   "source_id": "V-I-03",
+   "trace_id": "316baf11598709e688728e51be8405bf",
+   "checks": {
+    "missing required fields are exactly ['legal_name', 'security_review_required']": true,
+    "validates against the supplied schema": true,
+    "annual cost is 31200 (integer USD)": true,
+    "term is 2026-12-01 .. 2027-11-30": true,
+    "one follow-up per missing field, none other": true,
+    "no irrelevant detail in the record": true
+   },
+   "result": {
+    "source_id": "V-I-03",
+    "source_type": "call_transcript",
+    "record": {
+     "vendor_name": "CipherNest",
+     "legal_name": null,
+     "primary_contact_name": "Nora Fischer",
+     "primary_contact_email": "nora.fischer@ciphernest.example",
+     "service_category": "Secure managed file-transfer software",
+     "internal_owner_department": "IT",
+     "annual_cost_usd": 31200,
+     "contract_start_date": "2026-12-01",
+     "contract_end_date": "2027-11-30",
+     "renewal_type": "manual",
+     "payment_terms": "net 45 days",
+     "data_sensitivity": "Restricted",
+     "security_review_required": null,
+     "website": null,
+     "contact_phone": "+49 30 5557 0184",
+     "headquarters": null,
+     "implementation_notes": "three-week technical setup"
+    },
+    "missing_required_fields": [
+     "legal_name",
+     "security_review_required"
+    ],
+    "conflicts": [],
+    "follow_up_questions": [
+     {
+      "field": "legal_name",
+      "question": "Please provide the registered legal company name for the contract."
+     },
+     {
+      "field": "security_review_required",
+      "question": "Has a decision been made on whether NovaOps requires a security review for this service?"
+     }
+    ]
+   }
+  },
+  {
+   "run": 3,
+   "source_id": "V-I-01",
+   "trace_id": "9935df46f13802966b235a939da00647",
+   "checks": {
+    "missing required fields are exactly none": true,
+    "validates against the supplied schema": true,
+    "annual cost is 28800 (integer USD)": true,
+    "term is 2026-10-01 .. 2027-09-30": true,
+    "one follow-up per missing field, none other": true,
+    "no irrelevant detail in the record": true
+   },
+   "result": {
+    "source_id": "V-I-01",
+    "source_type": "formal_document",
+    "record": {
+     "vendor_name": "HelioDesk",
+     "legal_name": "HelioDesk Technologies Ltd.",
+     "primary_contact_name": "Ava Patel",
+     "primary_contact_email": "ava.patel@heliodesk.example",
+     "service_category": "Customer support quality assurance SaaS",
+     "internal_owner_department": "Customer Success",
+     "annual_cost_usd": 28800,
+     "contract_start_date": "2026-10-01",
+     "contract_end_date": "2027-09-30",
+     "renewal_type": "manual",
+     "payment_terms": "Net 30 days from invoice",
+     "data_sensitivity": "Confidential",
+     "security_review_required": true,
+     "website": "https://www.heliodesk.example",
+     "contact_phone": "+44 20 7946 0281",
+     "headquarters": "London, United Kingdom",
+     "implementation_notes": "The proposed pilot covers twenty SupportDesk agents. HelioDesk expects a two-week configuration period before the contract start date."
+    },
+    "missing_required_fields": [],
+    "conflicts": [],
+    "follow_up_questions": []
+   }
+  },
+  {
+   "run": 3,
+   "source_id": "V-I-02",
+   "trace_id": "99cddf9fa6bc82054abe080ccf8f2c55",
+   "checks": {
+    "missing required fields are exactly ['payment_terms']": true,
+    "validates against the supplied schema": true,
+    "annual cost is 18600 (integer USD)": true,
+    "term is 2026-11-15 .. 2027-11-14": true,
+    "one follow-up per missing field, none other": true,
+    "no irrelevant detail in the record": true
+   },
+   "result": {
+    "source_id": "V-I-02",
+    "source_type": "email_chain",
+    "record": {
+     "vendor_name": "RoutePilot",
+     "legal_name": "RoutePilot Systems Inc.",
+     "primary_contact_name": "Miguel Santos",
+     "primary_contact_email": "miguel.santos@routepilot.example",
+     "service_category": "SaaS spend and renewal analytics platform",
+     "internal_owner_department": "Finance",
+     "annual_cost_usd": 18600,
+     "contract_start_date": "2026-11-15",
+     "contract_end_date": "2027-11-14",
+     "renewal_type": "automatic",
+     "payment_terms": null,
+     "data_sensitivity": "Internal",
+     "security_review_required": false,
+     "website": null,
+     "contact_phone": null,
+     "headquarters": null,
+     "implementation_notes": null
+    },
+    "missing_required_fields": [
+     "payment_terms"
+    ],
+    "conflicts": [],
+    "follow_up_questions": [
+     {
+      "field": "payment_terms",
+      "question": "What are the invoice payment terms for the RoutePilot contract?"
+     }
+    ]
+   }
+  },
+  {
+   "run": 3,
+   "source_id": "V-I-03",
+   "trace_id": "49cc15a4872a765207a8fd8811e25e4b",
+   "checks": {
+    "missing required fields are exactly ['legal_name', 'security_review_required']": true,
+    "validates against the supplied schema": true,
+    "annual cost is 31200 (integer USD)": true,
+    "term is 2026-12-01 .. 2027-11-30": true,
+    "one follow-up per missing field, none other": true,
+    "no irrelevant detail in the record": true
+   },
+   "result": {
+    "source_id": "V-I-03",
+    "source_type": "call_transcript",
+    "record": {
+     "vendor_name": "CipherNest",
+     "legal_name": null,
+     "primary_contact_name": "Nora Fischer",
+     "primary_contact_email": "nora.fischer@ciphernest.example",
+     "service_category": "Secure managed file-transfer software",
+     "internal_owner_department": "IT",
+     "annual_cost_usd": 31200,
+     "contract_start_date": "2026-12-01",
+     "contract_end_date": "2027-11-30",
+     "renewal_type": "manual",
+     "payment_terms": "Net 45 days",
+     "data_sensitivity": "Restricted",
+     "security_review_required": null,
+     "website": null,
+     "contact_phone": "+49 30 5557 0184",
+     "headquarters": null,
+     "implementation_notes": "Three-week technical setup"
+    },
+    "missing_required_fields": [
+     "legal_name",
+     "security_review_required"
+    ],
+    "conflicts": [],
+    "follow_up_questions": [
+     {
+      "field": "legal_name",
+      "question": "Please provide the registered legal company name for CipherNest for the contract."
+     },
+     {
+      "field": "security_review_required",
+      "question": "Has a decision been made on whether NovaOps requires a security review for CipherNest?"
+     }
+    ]
+   }
+  }
+ ]
+}

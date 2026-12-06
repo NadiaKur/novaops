@@ -28,11 +28,15 @@ GOLDEN_PATH = SPEC_DIR / "GOLDEN-DATASETS.json"
 EVAL_INPUTS_PATH = SPEC_DIR / "EVALUATION-INPUTS.yaml"
 DOCS_DIR = DATA_DIR / "documents"
 DB_SOURCE_DIR = DATA_DIR / "database"          # schema.sql + seed.sql
+VENDOR_DIR = DATA_DIR / "workflows" / "vendor"  # Workflow 3: schema + three sources
+RENEWAL_DIR = DATA_DIR / "workflows" / "renewal"  # Workflow 4: events, replies, schema
 
 # Local, generated, gitignored state.
 VAR_DIR = ROOT / "var"
 DB_PATH = Path(os.environ.get("NOVAOPS_DB_PATH", VAR_DIR / "novaops.db"))
 INDEX_DIR = VAR_DIR / "index"
+# Renewal (Workflow 4): the LangGraph checkpointer that holds a paused renewal run.
+RENEWAL_CHECKPOINT_DB = Path(os.environ.get("NOVAOPS_RENEWAL_CHECKPOINTS", VAR_DIR / "renewal_checkpoints.db"))
 
 # The pinned clock. Every case in the evaluation set runs "as of" this date;
 # nothing in the system reads the real date (see PROJECT-DESCRIPTION §13).

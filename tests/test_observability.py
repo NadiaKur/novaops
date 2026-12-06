@@ -78,8 +78,11 @@ def test_info_checks_never_fail_a_turn():
 
 
 def test_submission_plan_and_fill(tmp_path, monkeypatch):
-    steps = submission.plan()
+    steps = submission.plan(("maya", "webex"))
     assert len(steps) == 27                       # workflows 1 and 2 (EVALUATION-INPUTS)
+    vendor = submission.plan(("vendor",))
+    assert [s["item"] for s in vendor] == ["V-I-01", "V-I-02", "V-I-03"]
+    assert all(s["source_name"] and s["message"] for s in vendor)
     copy = tmp_path / "SUBMISSION.md"
     shutil.copy(submission.SUBMISSION, copy)
     monkeypatch.setattr(submission, "SUBMISSION", copy)

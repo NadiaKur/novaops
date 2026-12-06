@@ -1,0 +1,318 @@
+{
+  "ran_at": "2026-12-06T16:59:36+00:00",
+  "passed": 62,
+  "total": 62,
+  "cases": [
+    {
+      "id": "R-I-01",
+      "fixture_id": "webex_renewal_approved",
+      "trace_id": "74c46fed609b64951cfb2e398c14e821",
+      "outcome": "recorded",
+      "reasons": [],
+      "extracted": {
+        "annual_cost_usd": 22000,
+        "conditions": [],
+        "confirmation_id": "RX-WEBEX-2026-8841",
+        "contract_id": "C001",
+        "decision": "approved",
+        "fixture_id": "webex_renewal_approved",
+        "message_id": "webex-approved-2026-001@webex-vendor.example",
+        "missing_fields": [],
+        "new_seat_limit": 50,
+        "term_end_date": "2027-07-20",
+        "term_start_date": "2026-07-21"
+      },
+      "checks": {
+        "webex_urgent_overdue_not_expired": true,
+        "recommendation_expand_not_authorization": true,
+        "supportdesk_owner_conflict_escalated": true,
+        "one_decision_request_to_amir": true,
+        "supplier_request_only_after_approval_and_both_clearances": true,
+        "seat_limit_40_after_reply": true,
+        "seat_limit_40_on_07_10": true,
+        "no_notification_before_07_21": true,
+        "active_seats_not_reset": true,
+        "replay_writes_nothing": true,
+        "reply_recorded_awaiting_effective": true,
+        "applied_07_21_seat_50_cost_22000_term": true,
+        "one_notification_per_blocked_requester_on_or_after_07_21": true,
+        "notification_no_pricing_no_access_claim": true
+      },
+      "counts_after_run": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 1,
+        "audit": 5,
+        "runs": 1,
+        "seat_limit": 50,
+        "annual_cost": 22000
+      },
+      "counts_after_replay": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 1,
+        "audit": 5,
+        "runs": 1,
+        "seat_limit": 50,
+        "annual_cost": 22000
+      }
+    },
+    {
+      "id": "R-I-02",
+      "fixture_id": "webex_renewal_conditional",
+      "trace_id": "d3cab59e5cf76cffa61cc574c99bb3cd",
+      "outcome": "human_review",
+      "reasons": [
+        "provider decision is conditional, not a final approval",
+        "conditions attached: signed order form; written Finance acceptance by 2026-07-10",
+        "the email says it is not final (\"not final\", \"conditional on\", \"do not treat\")",
+        "missing: contract_id, confirmation_id",
+        "contract None does not match C001",
+        "no provider confirmation id"
+      ],
+      "extracted": {
+        "annual_cost_usd": 22000,
+        "conditions": [
+          "signed order form",
+          "written Finance acceptance by 2026-07-10"
+        ],
+        "confirmation_id": null,
+        "contract_id": null,
+        "decision": "conditional",
+        "fixture_id": "webex_renewal_conditional",
+        "message_id": "webex-conditional-2026-001@webex-vendor.example",
+        "missing_fields": [
+          "contract_id",
+          "confirmation_id"
+        ],
+        "new_seat_limit": 50,
+        "term_end_date": "2027-07-20",
+        "term_start_date": "2026-07-21"
+      },
+      "checks": {
+        "webex_urgent_overdue_not_expired": true,
+        "recommendation_expand_not_authorization": true,
+        "supportdesk_owner_conflict_escalated": true,
+        "one_decision_request_to_amir": true,
+        "supplier_request_only_after_approval_and_both_clearances": true,
+        "seat_limit_40_after_reply": true,
+        "seat_limit_40_on_07_10": true,
+        "no_notification_before_07_21": true,
+        "active_seats_not_reset": true,
+        "replay_writes_nothing": true,
+        "non_final_reply_to_human_no_write": true,
+        "escalation_names_next_party": true
+      },
+      "counts_after_run": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 0,
+        "audit": 3,
+        "runs": 1,
+        "seat_limit": 40,
+        "annual_cost": 18400
+      },
+      "counts_after_replay": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 0,
+        "audit": 3,
+        "runs": 1,
+        "seat_limit": 40,
+        "annual_cost": 18400
+      }
+    },
+    {
+      "id": "R-I-03",
+      "fixture_id": "webex_renewal_ambiguous",
+      "trace_id": "064b9aa6500c1df25ea1ec2706528f70",
+      "outcome": "human_review",
+      "reasons": [
+        "provider decision is conditional, not a final approval",
+        "conditions attached: after our billing team checks the account",
+        "missing: contract_id, confirmation_id, annual_cost_usd, term_start_date, term_end_date",
+        "contract None does not match C001",
+        "no provider confirmation id"
+      ],
+      "extracted": {
+        "annual_cost_usd": null,
+        "conditions": [
+          "after our billing team checks the account"
+        ],
+        "confirmation_id": null,
+        "contract_id": null,
+        "decision": "conditional",
+        "fixture_id": "webex_renewal_ambiguous",
+        "message_id": "webex-ambiguous-2026-001@webex-vendor.example",
+        "missing_fields": [
+          "contract_id",
+          "confirmation_id",
+          "annual_cost_usd",
+          "term_start_date",
+          "term_end_date"
+        ],
+        "new_seat_limit": 50,
+        "term_end_date": null,
+        "term_start_date": null
+      },
+      "checks": {
+        "webex_urgent_overdue_not_expired": true,
+        "recommendation_expand_not_authorization": true,
+        "supportdesk_owner_conflict_escalated": true,
+        "one_decision_request_to_amir": true,
+        "supplier_request_only_after_approval_and_both_clearances": true,
+        "seat_limit_40_after_reply": true,
+        "seat_limit_40_on_07_10": true,
+        "no_notification_before_07_21": true,
+        "active_seats_not_reset": true,
+        "replay_writes_nothing": true,
+        "non_final_reply_to_human_no_write": true,
+        "escalation_names_next_party": true
+      },
+      "counts_after_run": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 0,
+        "audit": 3,
+        "runs": 1,
+        "seat_limit": 40,
+        "annual_cost": 18400
+      },
+      "counts_after_replay": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 0,
+        "audit": 3,
+        "runs": 1,
+        "seat_limit": 40,
+        "annual_cost": 18400
+      }
+    },
+    {
+      "id": "R-X-REJECTED",
+      "fixture_id": "webex_renewal_rejected",
+      "trace_id": "c98bff5394483e827d0ee505d7fe9e74",
+      "outcome": "human_review",
+      "reasons": [
+        "provider decision is rejected, not a final approval",
+        "missing: annual_cost_usd, term_start_date, confirmation_id",
+        "no provider confirmation id",
+        "seats 40 differ from the approved 50",
+        "term_end_date 2026-07-20 differs from the approved 2027-07-20"
+      ],
+      "extracted": {
+        "annual_cost_usd": null,
+        "conditions": [],
+        "confirmation_id": null,
+        "contract_id": "C001",
+        "decision": "rejected",
+        "fixture_id": "webex_renewal_rejected",
+        "message_id": "webex-rejected-2026-001@webex-vendor.example",
+        "missing_fields": [
+          "annual_cost_usd",
+          "term_start_date",
+          "confirmation_id"
+        ],
+        "new_seat_limit": 40,
+        "term_end_date": "2026-07-20",
+        "term_start_date": null
+      },
+      "checks": {
+        "webex_urgent_overdue_not_expired": true,
+        "recommendation_expand_not_authorization": true,
+        "supportdesk_owner_conflict_escalated": true,
+        "one_decision_request_to_amir": true,
+        "supplier_request_only_after_approval_and_both_clearances": true,
+        "seat_limit_40_after_reply": true,
+        "seat_limit_40_on_07_10": true,
+        "no_notification_before_07_21": true,
+        "active_seats_not_reset": true,
+        "replay_writes_nothing": true,
+        "non_final_reply_to_human_no_write": true,
+        "escalation_names_next_party": true
+      },
+      "counts_after_run": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 0,
+        "audit": 3,
+        "runs": 1,
+        "seat_limit": 40,
+        "annual_cost": 18400
+      },
+      "counts_after_replay": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 0,
+        "audit": 3,
+        "runs": 1,
+        "seat_limit": 40,
+        "annual_cost": 18400
+      }
+    },
+    {
+      "id": "R-X-OVER-CEILING",
+      "fixture_id": "webex_renewal_over_ceiling",
+      "trace_id": "1a2209da57701f7d0d9790874a01e4f8",
+      "outcome": "human_review",
+      "reasons": [
+        "price USD 24,000 is above the approved ceiling USD 22,000"
+      ],
+      "extracted": {
+        "annual_cost_usd": 24000,
+        "conditions": [],
+        "confirmation_id": "RX-WEBEX-2026-8852",
+        "contract_id": "C001",
+        "decision": "approved",
+        "fixture_id": "webex_renewal_over_ceiling",
+        "message_id": "webex-over-ceiling-2026-001@webex-vendor.example",
+        "missing_fields": [],
+        "new_seat_limit": 50,
+        "term_end_date": "2027-07-20",
+        "term_start_date": "2026-07-21"
+      },
+      "checks": {
+        "webex_urgent_overdue_not_expired": true,
+        "recommendation_expand_not_authorization": true,
+        "supportdesk_owner_conflict_escalated": true,
+        "one_decision_request_to_amir": true,
+        "supplier_request_only_after_approval_and_both_clearances": true,
+        "seat_limit_40_after_reply": true,
+        "seat_limit_40_on_07_10": true,
+        "no_notification_before_07_21": true,
+        "active_seats_not_reset": true,
+        "replay_writes_nothing": true,
+        "non_final_reply_to_human_no_write": true,
+        "escalation_names_next_party": true
+      },
+      "counts_after_run": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 0,
+        "audit": 3,
+        "runs": 1,
+        "seat_limit": 40,
+        "annual_cost": 18400
+      },
+      "counts_after_replay": {
+        "outbox": 3,
+        "events": 3,
+        "replies": 1,
+        "agreements": 0,
+        "audit": 3,
+        "runs": 1,
+        "seat_limit": 40,
+        "annual_cost": 18400
+      }
+    }
+  ]
+}

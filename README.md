@@ -190,6 +190,8 @@ python -m evals.loop --batch 1                     # Milestone 8: baseline + bou
 python -m evals.loop --promote <id> --by "<name>" # a person accepts one passing proposal
 python -m scripts.chat E001 UG_REGULAR   # interactive, terminal
 python -m ui.app                  # interactive, browser: http://127.0.0.1:8090 (starts the tool server if needed)
+python -m deploy.stack up        # Milestone 9: build (tag = git SHA), start 5 containers, smoke-test; needs Docker
+python -m deploy.stack down      # stop (add --volumes to delete the state volume)
 python -m scripts.reset_db        # reseed the database
 ```
 
@@ -405,6 +407,53 @@ Results: [evals/results/loop/](evals/results/loop/) (`batch-1..4.json`).
 so far"). Baseline S2 83% with turn 9 at 0/3; after, 86% with turn 9 at 3/3 over 3 runs. Two
 other changes were reverted on their numbers.
 
+## Milestone 9: cloud and packaging (Lesson 14)
+
+The same code, packaged as five containers on one Compose network. Started and tested by one
+script, which tags every image with the commit SHA:
+
+```
+     browser :8090 (ui)      client :8000 (api)          host: only 127.0.0.1:8000 and :8090 are published
+              \                  /
+               api image ────────┬──▶ mcp :9890  (documents, database, search index)
+               worker ───────────┤
+                                 └──▶ gateway :4000 ──▶ Bedrock   (the ONLY container with AWS keys)
+```
+
+| # | Decision (mine) | Rejected | Why |
+| --- | --- | --- | --- |
+| M9-1 | **Docker Compose on this machine**, started by `python -m deploy.stack` | a cloud deploy (ECS / App Runner) | the milestone's two proofs (tested image = deployed image, no credentials in the app) can be shown completely locally; a cloud account adds cost and IAM work without adding a proof |
+| M9-2 | **A LiteLLM gateway** in front of Bedrock; the app knows two aliases, `novaops-approved` and `novaops-embed` | keep boto3 in every container | with boto3 every container needs AWS keys. Now only the gateway has them; the app holds a gateway key that can call two aliases and nothing else (no wildcard route) |
+| M9-3 | **SQLite on a named volume** (`novaops-var`) shared by api, worker, ui and mcp | Postgres | no schema or code change; one machine, so file locking is enough. **Limitation:** this is not a deployed write path. Several machines writing one SQLite file over a network volume would corrupt it; a real deploy needs Postgres (and the LangGraph Postgres checkpointer) |
+
+**What changed in the code**
+
+| Piece | File | What it does |
+| --- | --- | --- |
+| Model backend switch | [llm.py](llm.py), [config.py](config.py) | `MODEL_BACKEND=bedrock` (default, local) or `gateway`. In gateway mode the Converse request is translated to the OpenAI format and back, so no caller changed; forced tool calls (Vendor, Renewal) go as function calls; embeddings are L2-normalized like Titan's. Still the only module that calls a model. Tests: [tests/test_llm_gateway.py](tests/test_llm_gateway.py) |
+| A thin API | [api/app.py](api/app.py) | every request is a Pydantic model (`extra="forbid"`, length and pattern limits). Rejected **before any workflow runs**: oversized body 413, malformed 422, caller not in the claimed group 403. Answers carry a truthful state: `completed`, `blocked`, `pending`, `needs_human`, `failed`. `/health` is liveness only; `/ready` checks the tool server, the gateway and the database. Tests: [tests/test_api.py](tests/test_api.py) |
+| Request plane vs event plane | [renewal/inbox.py](renewal/inbox.py), [renewal/worker.py](renewal/worker.py) | the API only **queues** a renewal event (202, `pending`). A separate worker container claims and runs it; a crashed item goes back to pending on restart, a failing one is recorded as `failed` and the worker carries on |
+| Images | [deploy/Dockerfile](deploy/Dockerfile), [deploy/Dockerfile.gateway](deploy/Dockerfile.gateway), [.dockerignore](.dockerignore) | non-root user (uid 10001), health checks, revision label = commit SHA, pinned LiteLLM. `.env`, `var/`, results and the dataset never enter an image |
+| Stack | [compose.yaml](compose.yaml), [deploy/gateway.yaml](deploy/gateway.yaml) | the dataset is bind-mounted read-only (it holds a restricted document); only the gateway gets `.env`, and it is not published to the host |
+| Proof | [deploy/stack.py](deploy/stack.py) | builds, starts, waits for every health check, smoke-tests the running containers, then checks credentials and image identity. Writes [evals/results/deploy.json](evals/results/deploy.json) |
+
+**Evidence** (`python -m deploy.stack up`, [evals/results/deploy.json](evals/results/deploy.json)): 19 of 19 checks.
+
+- Rejected before any workflow: blank message 422, 300 KB body 413, caller in the wrong group 403.
+- Through the gateway, from containers that hold no AWS key: a real agent turn (completed, cited),
+  a Vendor extraction (`needs_human`, `payment_terms` missing, as locally), a Renewal schedule
+  queued by the API and run by the **worker** (`RR-WEBEX-2026` opened).
+- In mcp, api, worker and ui: no `AWS_*` variable and no credentials boto3 can find. The gateway
+  is the only container with them (names checked, values never printed).
+- For each of the 5 containers: the running image id equals the SHA-tagged image that was
+  tested, its revision label is that SHA, and it runs as a non-root user.
+
+A clean tree gets the plain SHA tag; if images for that SHA exist they are reused, never rebuilt,
+so a tag always means one image. Uncommitted changes get `<sha>-dirty`, and the report says so.
+
+**Not done, on purpose:** no cloud deploy and no registry push (M9-1); the gateway has no
+database, so its key is enforced but budgets and rate limits are not; one SQLite file (M9-3).
+
 ## Workflow 3: Vendor (optional)
 
 A document in, a validated `VendorExtractionResult` out (§10). It is **not** part of the
@@ -584,4 +633,5 @@ saved vendor records included.
 | 6 | Vendor: standalone CRM extraction (optional) | done |
 | 7 | Renewal: scheduled, paused for people, durable (optional) | done |
 | 8 | Loop engineering: bounded loop, gate in code, human promotion (optional) | done: 4 rounds, 14 candidates, none passed the gate, nothing promoted |
+| 9 | Cloud and packaging: containers, model gateway, SHA-tagged images (optional) | done: Docker Compose, LiteLLM gateway, SQLite on a volume; 19/19 checks against the running stack |
 | 10 | Submission | |

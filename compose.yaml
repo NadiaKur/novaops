@@ -1,0 +1,121 @@
+# NovaOps in containers (Milestone 9). Start it with the script, which tags every image with
+# the commit SHA and then tests the running stack:
+#
+#   python -m deploy.stack up        build (tag = git SHA), start, wait until healthy, smoke-test
+#   python -m deploy.stack down
+#
+#        browser :8090 (ui)      client :8000 (api)
+#                 \                  /
+#                  api image ────────┬──▶ mcp :9890  (documents, database, search index)
+#                  worker ───────────┤
+#                                    └──▶ gateway :4000 ──▶ Bedrock   (ONLY the gateway holds AWS keys)
+#
+# Compose reads .env for ${...} substitution only. The application containers receive the
+# variables listed below and nothing else: no AWS_* key reaches them. The gateway alone gets
+# the whole .env (env_file) and is not published to the host.
+#
+# State: one named volume, novaops-var, holds the SQLite database, both checkpointers, the
+# search index cache and the worker heartbeat. Fine for this Compose demo; NOT a deployed
+# write path (README, "Milestone 9").
+
+name: novaops
+
+x-app-env: &app_env
+  MODEL_BACKEND: gateway
+  LITELLM_BASE_URL: http://gateway:4000
+  LITELLM_API_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY must be set in .env}
+  MCP_URL: http://mcp:9890/mcp
+  NOVAOPS_DATA_DIR: /data/novaops-enterprise-agent-dataset
+  LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+  LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+  LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
+
+x-dataset: &dataset
+  # The dataset is never baked into an image: it holds a restricted document.
+  type: bind
+  source: ${NOVAOPS_DATASET_HOST:-../project}
+  target: /data
+  read_only: true
+
+networks:
+  default:
+    driver_opts:
+      com.docker.network.driver.mtu: ${DOCKER_MTU:-1400}    # Lesson 14: 1500 silently drops large POSTs on some hosts
+
+volumes:
+  novaops-var:
+
+services:
+  gateway:
+    image: novaops-gateway:${NOVAOPS_TAG:?run through python -m deploy.stack}
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.gateway
+      args: {GIT_SHA: "${NOVAOPS_TAG}"}
+    env_file: .env
+    # not published: only the containers on this network can reach it
+
+  mcp:
+    image: novaops-mcp:${NOVAOPS_TAG:?run through python -m deploy.stack}
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: mcp
+      args: {GIT_SHA: "${NOVAOPS_TAG}"}
+    environment: *app_env
+    volumes:
+      - *dataset
+      - novaops-var:/app/var
+    depends_on:
+      gateway: {condition: service_healthy}
+
+  api:
+    image: novaops-api:${NOVAOPS_TAG:?run through python -m deploy.stack}
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: api
+      args: {GIT_SHA: "${NOVAOPS_TAG}"}
+    environment: *app_env
+    volumes:
+      - *dataset
+      - novaops-var:/app/var
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      mcp: {condition: service_healthy}
+      gateway: {condition: service_healthy}
+
+  worker:
+    image: novaops-worker:${NOVAOPS_TAG:?run through python -m deploy.stack}
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: worker
+      args: {GIT_SHA: "${NOVAOPS_TAG}"}
+    environment: *app_env
+    volumes:
+      - *dataset
+      - novaops-var:/app/var
+    depends_on:
+      mcp: {condition: service_healthy}
+      gateway: {condition: service_healthy}
+
+  ui:
+    # The browser UI, from the api image (same code, another entry point).
+    image: novaops-api:${NOVAOPS_TAG:?run through python -m deploy.stack}
+    command: ["python", "-m", "ui.app"]
+    environment:
+      <<: *app_env
+      NOVAOPS_UI_HOST: 0.0.0.0
+    volumes:
+      - *dataset
+      - novaops-var:/app/var
+    ports: ["127.0.0.1:8090:8090"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/', timeout=3)"]
+      interval: 15s
+      timeout: 4s
+      start_period: 30s
+      retries: 5
+    depends_on:
+      api: {condition: service_healthy}

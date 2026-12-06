@@ -34,7 +34,7 @@ and it is how every trace gets found.
 | Optional stage | Done | Evidence |
 | ------------------------------- | -------- | -------- |
 | Lesson 12 — loop engineering     | yes | `evals/loop.py`: retrieval baseline (recall 0.60), 4 bounded rounds / 14 candidates (re-ranking, opening passages, hybrid BM25 + vector) against a gate in code (recall up, no case or section lost, same 5-passage budget, no permission leak, no contract fact lost), promotion only by a person (`--promote --by`). None passed, nothing promoted (README, "Milestone 8"). Kept by measurement: `rearm_docs`, S2 83% → 86%, turn 9 0/3 → 3/3 (`evals/golden.py --runs 3`). Also `agent/hardening.py` |
-| Lesson 14 — packaging and deploy | no | |
+| Lesson 14 — packaging and deploy | yes | Docker Compose, 5 containers (`compose.yaml`, `deploy/`): a LiteLLM gateway is the only container with AWS keys; the app calls two aliases through it (`llm.py`, `MODEL_BACKEND=gateway`). Thin Pydantic API (`api/app.py`): 413 / 422 / 403 before any workflow, truthful states, `/health` vs `/ready`. Renewal events queued by the API and run by a separate worker. Images tagged with the commit SHA, non-root. `python -m deploy.stack up`: 19/19 checks against the running stack, including no AWS credentials in mcp / api / worker / ui and running image = tested image (`evals/results/deploy.json`). SQLite on one volume: not a deployed write path (README, "Milestone 9") |
 
 ## 4. Durable-behavior evidence
 

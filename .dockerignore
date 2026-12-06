@@ -1,0 +1,14 @@
+# Never in an image: secrets, local state, the dataset (mounted read-only at run time instead).
+.env
+.env.*
+var/
+.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.vscode/
+.idea/
+evals/results/
+samples/
+retrieval_tuning.json.bak

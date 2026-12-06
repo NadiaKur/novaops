@@ -47,6 +47,15 @@ AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")
 MODEL_ID = os.environ.get("BEDROCK_MODEL_ID", "us.amazon.nova-2-lite-v1:0")
 EMBED_MODEL_ID = os.environ.get("BEDROCK_EMBEDDING_MODEL_ID", "amazon.titan-embed-text-v2:0")
 
+# Which way model calls go (llm.py; Milestone 9). "bedrock": boto3 with this process's AWS
+# credentials. "gateway": the LiteLLM gateway with a gateway key; the containers run this
+# way and hold no AWS credentials (§16). The aliases are the gateway's approved model names.
+MODEL_BACKEND = os.environ.get("MODEL_BACKEND", "bedrock").lower()
+LITELLM_BASE_URL = os.environ.get("LITELLM_BASE_URL", "http://127.0.0.1:4000")
+LITELLM_API_KEY = os.environ.get("LITELLM_API_KEY", "")
+GATEWAY_CHAT_ALIAS = os.environ.get("GATEWAY_CHAT_ALIAS", "novaops-approved")
+GATEWAY_EMBED_ALIAS = os.environ.get("GATEWAY_EMBED_ALIAS", "novaops-embed")
+
 # Langfuse. The SDK reads these itself; evals.judges needs them for the public REST API.
 LANGFUSE_BASE_URL = os.environ.get("LANGFUSE_BASE_URL") or os.environ.get("LANGFUSE_HOST", "https://cloud.langfuse.com")
 LANGFUSE_PUBLIC_KEY = os.environ.get("LANGFUSE_PUBLIC_KEY", "")
@@ -80,6 +89,15 @@ def retrieval_tuning() -> dict:
 MCP_HOST = os.environ.get("MCP_HOST", "127.0.0.1")
 MCP_PORT = int(os.environ.get("MCP_PORT", "9890"))
 MCP_URL = os.environ.get("MCP_URL", f"http://{MCP_HOST}:{MCP_PORT}/mcp")
+
+# The agent API (api/app.py; Milestone 9). 0.0.0.0 inside a container, set by compose.
+API_HOST = os.environ.get("NOVAOPS_API_HOST", "127.0.0.1")
+API_PORT = int(os.environ.get("NOVAOPS_API_PORT", "8000"))
+
+# The renewal worker (renewal/worker.py): how often it drains the inbox, and the heartbeat
+# file its container health check reads.
+WORKER_POLL_SECONDS = float(os.environ.get("NOVAOPS_WORKER_POLL_SECONDS", "3"))
+WORKER_HEARTBEAT = VAR_DIR / "renewal_worker.heartbeat"
 
 # The optional browser UI (ui/app.py). Local only.
 UI_HOST = os.environ.get("NOVAOPS_UI_HOST", "127.0.0.1")

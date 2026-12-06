@@ -1,0 +1,20 @@
+# The gateway's approved aliases. Clients know an alias, never a provider, region or model
+# version; there is no wildcard route, so nothing else can be called through it.
+model_list:
+  - model_name: novaops-approved              # chat: the agent, Vendor, Renewal
+    litellm_params:
+      model: bedrock/converse/us.amazon.nova-2-lite-v1:0
+      aws_region_name: os.environ/AWS_REGION
+  - model_name: novaops-embed                 # embeddings: the tool server's search index
+    litellm_params:
+      model: bedrock/amazon.titan-embed-text-v2:0
+      aws_region_name: os.environ/AWS_REGION
+
+litellm_settings:
+  drop_params: true
+  num_retries: 2
+  request_timeout: 90
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # No database_url: the key is enforced, budgets and rate limits are not (Lesson 14, ex. 2).

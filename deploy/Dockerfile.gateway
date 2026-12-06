@@ -1,0 +1,23 @@
+# The model gateway (LiteLLM). The ONLY container with model credentials: it gets the AWS
+# keys from .env at run time (compose env_file); the application containers get a gateway key.
+# Built here with a pinned LiteLLM, not pulled from a moving upstream tag, so the image is
+# traceable to this commit like the others (Lesson 14).
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN pip install --no-cache-dir "litellm[proxy]==1.112.2" \
+ && useradd --create-home --uid 10001 gateway
+
+WORKDIR /app
+COPY --chown=gateway:gateway deploy/gateway.yaml /app/config.yaml
+USER gateway
+
+EXPOSE 4000
+HEALTHCHECK --interval=15s --timeout=4s --start-period=60s --retries=5 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)"
+ARG GIT_SHA=unknown
+LABEL org.opencontainers.image.revision=$GIT_SHA
+CMD ["litellm", "--config", "/app/config.yaml", "--host", "0.0.0.0", "--port", "4000"]

@@ -14,12 +14,16 @@ numpy==2.5.5
 
 # agent (Milestone 2+)
 langchain==1.5.2
-langchain-core==1.8.5
+langchain-core==1.9.1
 langchain-aws==1.10.0
 langgraph==1.2.25
 langgraph-checkpoint-sqlite==3.1.3   # durable threads: approvals must survive a restart (§9)
 langchain-mcp-adapters==0.3.2
 langfuse==5.2.0
+
+# the LiteLLM gateway backend (llm.py, MODEL_BACKEND=gateway; Milestone 9)
+langchain-openai==1.8.7
+openai==3.65.0
 
 # vendor intake attachments (UI): text out of PDF and Word files
 pypdf==7.3.0

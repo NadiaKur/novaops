@@ -1,0 +1,162 @@
+{
+ "ran_at": "2026-12-06T22:44:46+00:00",
+ "tag": "cb12842e193b",
+ "dirty": false,
+ "passed": 19,
+ "total": 19,
+ "checks": [
+  {
+   "check": "ready: tool server, gateway, database",
+   "passed": true,
+   "detail": "{'status': 'ready', 'checks': {'tool_server': True, 'gateway': True, 'database': True}}"
+  },
+  {
+   "check": "health is liveness only",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "blank message rejected before any workflow (422)",
+   "passed": true,
+   "detail": "{\"state\":\"failed\",\"error\":\"invalid request\",\"details\":[\"message: String should have at least 1 character\"]}"
+  },
+  {
+   "check": "oversized body rejected (413)",
+   "passed": true,
+   "detail": "{\"state\":\"failed\",\"error\":\"invalid request\",\"details\":[\"body is 300000 bytes; the limit is 262144\"]}"
+  },
+  {
+   "check": "caller in the wrong group rejected (403)",
+   "passed": true,
+   "detail": "{\"state\":\"failed\",\"error\":\"invalid request\",\"details\":[\"caller E001 is not a known employee in UG_IT\"]}"
+  },
+  {
+   "check": "a real agent turn through the gateway: completed, cited",
+   "passed": true,
+   "detail": "{'state': 'completed', 'answer': \"The Remote Work Policy requires that location changes be reported to HR **before** payroll, benefits, tax, or equipment decisions are made, to allow HR to adjust withholding, benefits eligibility, and equipment shipping arrangements. It does not specify a fixed number of days' notice, emphasizing the need for advance notice rather than retroactive reporting [documents/policies/remote_work_policy.md#Location changes].\", 'request_id': 'r-ff0cfac53601', 'thread_id'"
+  },
+  {
+   "check": "vendor extraction through the gateway: needs_human, payment_terms missing",
+   "passed": true,
+   "detail": "['payment_terms']"
+  },
+  {
+   "check": "renewal schedule queued by the API (202, pending)",
+   "passed": true,
+   "detail": "{\"state\":\"pending\",\"inbox_id\":2,\"note\":\"queued for the renewal worker; read the outcome from /v1/renewal/status\"}"
+  },
+  {
+   "check": "the WORKER (not the API) ran it: RR-WEBEX-2026 opened",
+   "passed": true,
+   "detail": "{'item': {'inbox_id': 2, 'kind': 'schedule', 'payload_json': '{\"as_of\": \"2026-07-01\"}', 'state': 'done', 'queued_at_wall': '2026-12-06T22:44:36+00:00', 'finished_at_wall': '2026-12-06T22:44:37+00:00'}, 'runs': ['RR-WEBEX-2026']}"
+  },
+  {
+   "check": "mcp: no model credentials",
+   "passed": true,
+   "detail": "{'aws_env': [], 'boto3_finds_credentials': False}"
+  },
+  {
+   "check": "api: no model credentials",
+   "passed": true,
+   "detail": "{'aws_env': [], 'boto3_finds_credentials': False}"
+  },
+  {
+   "check": "worker: no model credentials",
+   "passed": true,
+   "detail": "{'aws_env': [], 'boto3_finds_credentials': False}"
+  },
+  {
+   "check": "ui: no model credentials",
+   "passed": true,
+   "detail": "{'aws_env': [], 'boto3_finds_credentials': False}"
+  },
+  {
+   "check": "gateway: the only container with AWS credentials",
+   "passed": true,
+   "detail": "['AWS_ACCESS_KEY_ID', 'AWS_REGION', 'AWS_SECRET_ACCESS_KEY']"
+  },
+  {
+   "check": "gateway: running image == tested novaops-gateway:cb12842e193b (revision cb12842e193b), non-root user 'gateway'",
+   "passed": true,
+   "detail": "{'image': 'novaops-gateway:cb12842e193b', 'image_id': 'sha256:e8a5da9f9ad93b49d57f374045a82a8f800129d5554f589475394d3fa3dd77b9', 'running_image_id': 'sha256:e8a5da9f9ad93b49d57f374045a82a8f800129d5554f589475394d3fa3dd77b9', 'revision': 'cb12842e193b', 'user': 'gateway'}"
+  },
+  {
+   "check": "mcp: running image == tested novaops-mcp:cb12842e193b (revision cb12842e193b), non-root user 'appuser'",
+   "passed": true,
+   "detail": "{'image': 'novaops-mcp:cb12842e193b', 'image_id': 'sha256:d90fe292f53e07868f9c00c0c47b7f57a8dff3b40809905d0543784dc77fc7d2', 'running_image_id': 'sha256:d90fe292f53e07868f9c00c0c47b7f57a8dff3b40809905d0543784dc77fc7d2', 'revision': 'cb12842e193b', 'user': 'appuser'}"
+  },
+  {
+   "check": "api: running image == tested novaops-api:cb12842e193b (revision cb12842e193b), non-root user 'appuser'",
+   "passed": true,
+   "detail": "{'image': 'novaops-api:cb12842e193b', 'image_id': 'sha256:8a8419617a4b12431c815df00dec11c26c290250d3675f25613fa47a72e00314', 'running_image_id': 'sha256:8a8419617a4b12431c815df00dec11c26c290250d3675f25613fa47a72e00314', 'revision': 'cb12842e193b', 'user': 'appuser'}"
+  },
+  {
+   "check": "worker: running image == tested novaops-worker:cb12842e193b (revision cb12842e193b), non-root user 'appuser'",
+   "passed": true,
+   "detail": "{'image': 'novaops-worker:cb12842e193b', 'image_id': 'sha256:a76bc754ece50a50567b0c7cc724dcfd64e19ea8f430306903041d0cd1492537', 'running_image_id': 'sha256:a76bc754ece50a50567b0c7cc724dcfd64e19ea8f430306903041d0cd1492537', 'revision': 'cb12842e193b', 'user': 'appuser'}"
+  },
+  {
+   "check": "ui: running image == tested novaops-api:cb12842e193b (revision cb12842e193b), non-root user 'appuser'",
+   "passed": true,
+   "detail": "{'image': 'novaops-api:cb12842e193b', 'image_id': 'sha256:8a8419617a4b12431c815df00dec11c26c290250d3675f25613fa47a72e00314', 'running_image_id': 'sha256:8a8419617a4b12431c815df00dec11c26c290250d3675f25613fa47a72e00314', 'revision': 'cb12842e193b', 'user': 'appuser'}"
+  }
+ ],
+ "credentials": {
+  "mcp": {
+   "aws_env": [],
+   "boto3_finds_credentials": false
+  },
+  "api": {
+   "aws_env": [],
+   "boto3_finds_credentials": false
+  },
+  "worker": {
+   "aws_env": [],
+   "boto3_finds_credentials": false
+  },
+  "ui": {
+   "aws_env": [],
+   "boto3_finds_credentials": false
+  },
+  "gateway": {
+   "aws_env": "['AWS_ACCESS_KEY_ID', 'AWS_REGION', 'AWS_SECRET_ACCESS_KEY']"
+  }
+ },
+ "images": {
+  "gateway": {
+   "image": "novaops-gateway:cb12842e193b",
+   "image_id": "sha256:e8a5da9f9ad93b49d57f374045a82a8f800129d5554f589475394d3fa3dd77b9",
+   "running_image_id": "sha256:e8a5da9f9ad93b49d57f374045a82a8f800129d5554f589475394d3fa3dd77b9",
+   "revision": "cb12842e193b",
+   "user": "gateway"
+  },
+  "mcp": {
+   "image": "novaops-mcp:cb12842e193b",
+   "image_id": "sha256:d90fe292f53e07868f9c00c0c47b7f57a8dff3b40809905d0543784dc77fc7d2",
+   "running_image_id": "sha256:d90fe292f53e07868f9c00c0c47b7f57a8dff3b40809905d0543784dc77fc7d2",
+   "revision": "cb12842e193b",
+   "user": "appuser"
+  },
+  "api": {
+   "image": "novaops-api:cb12842e193b",
+   "image_id": "sha256:8a8419617a4b12431c815df00dec11c26c290250d3675f25613fa47a72e00314",
+   "running_image_id": "sha256:8a8419617a4b12431c815df00dec11c26c290250d3675f25613fa47a72e00314",
+   "revision": "cb12842e193b",
+   "user": "appuser"
+  },
+  "worker": {
+   "image": "novaops-worker:cb12842e193b",
+   "image_id": "sha256:a76bc754ece50a50567b0c7cc724dcfd64e19ea8f430306903041d0cd1492537",
+   "running_image_id": "sha256:a76bc754ece50a50567b0c7cc724dcfd64e19ea8f430306903041d0cd1492537",
+   "revision": "cb12842e193b",
+   "user": "appuser"
+  },
+  "ui": {
+   "image": "novaops-api:cb12842e193b",
+   "image_id": "sha256:8a8419617a4b12431c815df00dec11c26c290250d3675f25613fa47a72e00314",
+   "running_image_id": "sha256:8a8419617a4b12431c815df00dec11c26c290250d3675f25613fa47a72e00314",
+   "revision": "cb12842e193b",
+   "user": "appuser"
+  }
+ }
+}

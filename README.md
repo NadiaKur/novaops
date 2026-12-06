@@ -437,7 +437,7 @@ script, which tags every image with the commit SHA:
 | Stack | [compose.yaml](compose.yaml), [deploy/gateway.yaml](deploy/gateway.yaml) | the dataset is bind-mounted read-only (it holds a restricted document); only the gateway gets `.env`, and it is not published to the host |
 | Proof | [deploy/stack.py](deploy/stack.py) | builds, starts, waits for every health check, smoke-tests the running containers, then checks credentials and image identity. Writes [evals/results/deploy.json](evals/results/deploy.json) |
 
-**Evidence** (`python -m deploy.stack up`, [evals/results/deploy.json](evals/results/deploy.json)): 19 of 19 checks.
+**Evidence** (`python -m deploy.stack up` on commit `cb12842e193b`, clean tree, [evals/results/deploy.json](evals/results/deploy.json)): 19 of 19 checks.
 
 - Rejected before any workflow: blank message 422, 300 KB body 413, caller in the wrong group 403.
 - Through the gateway, from containers that hold no AWS key: a real agent turn (completed, cited),

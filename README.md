@@ -51,6 +51,21 @@ The node names are the span names in Langfuse.
 
 Architecture decision: **one agent, two scopes** (Maya and Webex share one graph; §2).
 
+## Design decisions
+
+The six decisions the rest of the system rests on. The agent proposed and implemented them;
+I reviewed each one against the alternative it replaced and accepted it for the reason given
+(the reasons are mine).
+
+| # | Decision | Alternative not taken | Why |
+| --- | --- | --- | --- |
+| 1 | Document permissions are enforced **inside** the search (FAISS `IDSelector`); `visible_to` fails closed | search everything, filter the results afterwards | a restricted document never reaches the model at all |
+| 2 | Tools live behind a separate MCP server; caller identity travels in the `x-novaops-caller` header | "who is asking" as a tool argument | the model can change any argument it writes |
+| 3 | `classify` picks the intent, and each turn sees only that intent's tools; calls outside the loadout are refused at execution | every tool visible on every turn | a model will use a write tool whenever it decides it is needed |
+| 4 | A write is released only against an APPROVED row in the `approvals` table, with a second lock in the server | let the model decide that "go ahead" means approved | anyone can type "go ahead" |
+| 5 | Conversations and pending approvals are stored in SQLite on disk | keep them in memory | if the server crashes, anything in memory is lost |
+| 6 | Deterministic checks in code first; LLM judges only for what code cannot check (citation support, implied access claims) | judge everything with an LLM | an LLM judge can be wrong too (ours was: it read "a laptop is ready" as an access claim) |
+
 ## Claims and the files that implement them
 
 | Claim | Where |

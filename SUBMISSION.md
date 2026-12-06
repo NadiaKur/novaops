@@ -9,9 +9,9 @@ and it is how every trace gets found.
 
 | | |
 | ------------------- | ------------------------------------------------ |
-| **Repository URL**  | `https://github.com/<you>/<repo>` |
+| **Repository URL**  | `https://github.com/NadiaKur/novaops` |
 | **Access**          | public / instructor added as collaborator *(delete one)* |
-| **Commit reviewed** | `<full sha>` |
+| **Commit reviewed** | `4a245a318b2db9c0eb1cb75eb33d559bc46b70b3` |
 
 ## 2. Langfuse
 
@@ -119,3 +119,15 @@ flattens nested metadata, so their evidence path resolved to nothing); the agent
 unchanged between runs, and the ids above are from the second run. Known gaps, measured in
 the README: golden S2 passes 86% of turns over 3 runs (a different turn fails each run), and
 the "read the policy document" rule does not fire on a turn that was already re-armed once.
+
+**How I worked.** I built this with Claude Code as the coding agent, as §4 describes, one
+milestone at a time (1 → 5), moving on only after the previous one ran and its checks passed.
+I ran the system myself (CLI and the web UI I asked for), reported failures back ("failed" in
+the UI, errors on startup) and had them fixed, and made the setup decisions: the Langfuse LLM
+connection with my own AWS credentials for the judges, and the repository. Changes were
+accepted or rejected on measurements, not on how an answer looked; the README records each
+milestone's evidence, including two changes that were reverted because the numbers did not
+move. The architecture was proposed by the agent; I reviewed the six decisions it rests on
+against their alternatives and accepted each for a stated reason (README, "Design
+decisions"). The code was committed once at the end, so the milestone history is in the
+README rather than in git.

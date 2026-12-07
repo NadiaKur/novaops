@@ -11,7 +11,7 @@ and it is how every trace gets found.
 | ------------------- | ------------------------------------------------ |
 | **Repository URL**  | `https://github.com/NadiaKur/novaops` |
 | **Access**          | public / instructor added as collaborator *(delete one)* |
-| **Commit reviewed** | `4a245a318b2db9c0eb1cb75eb33d559bc46b70b3` |
+| **Commit reviewed** | `a48362c37c3c26b360b1f75abaf6ee5607a3a007` |
 
 ## 2. Langfuse
 
